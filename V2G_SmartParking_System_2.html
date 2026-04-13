@@ -1,0 +1,1858 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>V2G Smart Parking — EV Management System</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Instrument+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+/* =================== RESET & TOKENS =================== */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --ink:#0d0f14;
+  --ink2:#161a24;
+  --ink3:#1e2435;
+  --ink4:#252d42;
+  --wire:#2e3850;
+  --wire2:rgba(255,255,255,0.06);
+  --wire3:rgba(255,255,255,0.04);
+  --cyan:#22d3ee;
+  --cyan-dim:rgba(34,211,238,0.12);
+  --cyan-glow:rgba(34,211,238,0.25);
+  --lime:#4ade80;
+  --lime-dim:rgba(74,222,128,0.1);
+  --amber:#fbbf24;
+  --amber-dim:rgba(251,191,36,0.1);
+  --rose:#f87171;
+  --rose-dim:rgba(248,113,113,0.1);
+  --violet:#a78bfa;
+  --violet-dim:rgba(167,139,250,0.1);
+  --text:#e2e8f0;
+  --text2:#94a3b8;
+  --text3:#64748b;
+  --r:14px;
+  --r2:10px;
+  --r3:6px;
+  --shadow:0 4px 24px rgba(0,0,0,0.4);
+  --shadow2:0 2px 8px rgba(0,0,0,0.3);
+}
+html{scroll-behavior:smooth}
+body{font-family:'Instrument Sans',sans-serif;background:var(--ink);color:var(--text);min-height:100vh;overflow-x:hidden;line-height:1.5}
+input,select,button,textarea{font-family:inherit}
+button{cursor:pointer}
+a{color:inherit;text-decoration:none}
+
+/* =================== UTILITY =================== */
+.hidden{display:none!important}
+.flex{display:flex}.flex-col{flex-direction:column}.items-center{align-items:center}.justify-between{justify-content:space-between}.justify-center{justify-content:center}.justify-end{justify-content:flex-end}
+.gap-4{gap:4px}.gap-8{gap:8px}.gap-12{gap:12px}.gap-16{gap:16px}.gap-20{gap:20px}.gap-24{gap:24px}
+.w-full{width:100%}.h-full{height:100%}
+.mt-4{margin-top:4px}.mt-8{margin-top:8px}.mt-12{margin-top:12px}.mt-16{margin-top:16px}.mt-20{margin-top:20px}.mt-24{margin-top:24px}
+.mb-8{margin-bottom:8px}.mb-12{margin-bottom:12px}.mb-16{margin-bottom:16px}
+.text-sm{font-size:13px}.text-xs{font-size:11px}.text-lg{font-size:17px}.text-xl{font-size:20px}.text-2xl{font-size:24px}.text-3xl{font-size:32px}
+.font-bold{font-weight:700}.font-semibold{font-weight:600}.font-medium{font-weight:500}
+.opacity-50{opacity:.5}.opacity-70{opacity:.7}
+.text-center{text-align:center}
+.truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.relative{position:relative}.absolute{position:absolute}
+.rounded{border-radius:var(--r)}.rounded-sm{border-radius:var(--r2)}.rounded-xs{border-radius:var(--r3)}
+.overflow-hidden{overflow:hidden}
+
+/* =================== BG DECORATION =================== */
+body::before{
+  content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:
+    radial-gradient(ellipse 80% 50% at 20% 10%,rgba(34,211,238,0.04) 0%,transparent 60%),
+    radial-gradient(ellipse 60% 40% at 80% 80%,rgba(167,139,250,0.04) 0%,transparent 60%),
+    repeating-linear-gradient(0deg,transparent,transparent 39px,rgba(255,255,255,0.015) 40px),
+    repeating-linear-gradient(90deg,transparent,transparent 39px,rgba(255,255,255,0.015) 40px);
+}
+
+/* =================== SCREENS =================== */
+.screen{position:relative;z-index:1;min-height:100vh}
+
+/* =================== AUTH SCREEN =================== */
+#screen-auth{
+  display:flex;align-items:center;justify-content:center;min-height:100vh;padding:20px;
+}
+.auth-card{
+  width:100%;max-width:440px;
+  background:var(--ink2);
+  border:1px solid var(--wire);
+  border-radius:20px;
+  overflow:hidden;
+  box-shadow:0 24px 80px rgba(0,0,0,0.6),0 0 0 1px rgba(34,211,238,0.05);
+  animation:authIn .5s cubic-bezier(.16,1,.3,1);
+}
+@keyframes authIn{from{opacity:0;transform:translateY(24px) scale(.97)}to{opacity:1;transform:none}}
+.auth-hero{
+  background:linear-gradient(135deg,#0f172a 0%,#162032 50%,#1e1535 100%);
+  padding:32px;text-align:center;border-bottom:1px solid var(--wire);
+  position:relative;overflow:hidden;
+}
+.auth-hero::before{
+  content:'';position:absolute;inset:0;
+  background:radial-gradient(ellipse at 50% 0%,rgba(34,211,238,0.12) 0%,transparent 60%);
+}
+.auth-logo{
+  font-family:'Syne',sans-serif;font-size:28px;font-weight:800;
+  background:linear-gradient(135deg,#22d3ee,#818cf8);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  background-clip:text;position:relative;z-index:1;letter-spacing:-.02em;
+}
+.auth-tagline{font-size:13px;color:var(--text3);margin-top:6px;position:relative;z-index:1;letter-spacing:.04em}
+.auth-body{padding:28px}
+.auth-tabs{display:flex;background:var(--ink3);border-radius:10px;padding:4px;margin-bottom:24px}
+.auth-tab{
+  flex:1;padding:9px;border-radius:7px;border:none;background:transparent;
+  color:var(--text3);font-size:13px;font-weight:600;transition:all .2s;
+  font-family:'Instrument Sans',sans-serif;
+}
+.auth-tab.active{background:var(--ink4);color:var(--text);box-shadow:var(--shadow2)}
+.form-field{margin-bottom:14px}
+.form-label{display:block;font-size:12px;font-weight:600;color:var(--text2);margin-bottom:6px;letter-spacing:.03em;text-transform:uppercase}
+.form-input,.form-select{
+  width:100%;background:var(--ink3);border:1.5px solid var(--wire);
+  border-radius:var(--r2);padding:11px 14px;color:var(--text);
+  font-size:14px;transition:all .2s;outline:none;
+}
+.form-input:focus,.form-select:focus{border-color:var(--cyan);box-shadow:0 0 0 3px var(--cyan-dim)}
+.form-input::placeholder{color:var(--text3)}
+.form-input[type="range"]{padding:6px 0;accent-color:var(--cyan);cursor:pointer}
+.form-select option{background:var(--ink3)}
+.form-hint{font-size:11px;color:var(--text3);margin-top:4px}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.form-error{font-size:12px;color:var(--rose);margin-top:4px;display:flex;align-items:center;gap:4px}
+
+/* =================== BUTTONS =================== */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  padding:11px 22px;border-radius:var(--r2);font-size:14px;font-weight:600;
+  border:none;transition:all .2s;letter-spacing:.01em;white-space:nowrap;
+}
+.btn-primary{
+  background:linear-gradient(135deg,#22d3ee,#0ea5e9);color:#000;
+  box-shadow:0 4px 20px rgba(34,211,238,0.3);
+}
+.btn-primary:hover{transform:translateY(-1px);box-shadow:0 6px 28px rgba(34,211,238,0.4)}
+.btn-primary:active{transform:none}
+.btn-ghost{background:transparent;color:var(--text2);border:1.5px solid var(--wire)}
+.btn-ghost:hover{border-color:var(--cyan);color:var(--cyan)}
+.btn-danger{background:rgba(248,113,113,0.15);color:var(--rose);border:1.5px solid rgba(248,113,113,0.3)}
+.btn-danger:hover{background:rgba(248,113,113,0.25)}
+.btn-success{background:rgba(74,222,128,0.12);color:var(--lime);border:1.5px solid rgba(74,222,128,0.3)}
+.btn-success:hover{background:rgba(74,222,128,0.2)}
+.btn-amber{background:rgba(251,191,36,0.12);color:var(--amber);border:1.5px solid rgba(251,191,36,0.3)}
+.btn-sm{padding:7px 14px;font-size:12px}
+.btn-xs{padding:4px 10px;font-size:11px}
+.btn-icon{padding:8px;border-radius:8px}
+.btn:disabled{opacity:.4;cursor:not-allowed;transform:none!important}
+
+/* =================== ADMIN LAYOUT =================== */
+#screen-admin{display:flex;min-height:100vh}
+.sidebar{
+  width:240px;flex-shrink:0;background:var(--ink2);
+  border-right:1px solid var(--wire);
+  display:flex;flex-direction:column;position:fixed;top:0;left:0;height:100vh;
+  z-index:50;transition:transform .3s;
+}
+.sidebar-logo{
+  padding:20px 20px 16px;border-bottom:1px solid var(--wire3);
+}
+.sidebar-logo .brand{font-family:'Syne',sans-serif;font-size:18px;font-weight:800;color:var(--cyan);letter-spacing:-.02em}
+.sidebar-logo .brand-sub{font-size:10px;color:var(--text3);letter-spacing:.1em;text-transform:uppercase;margin-top:2px}
+.sidebar-user{
+  padding:14px 16px;margin:12px;background:var(--ink3);border-radius:var(--r2);
+  border:1px solid var(--wire2);
+}
+.user-avatar{
+  width:34px;height:34px;border-radius:8px;display:flex;align-items:center;justify-content:center;
+  font-size:15px;font-weight:700;flex-shrink:0;
+}
+.user-name{font-size:13px;font-weight:600;color:var(--text);truncate:true;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.user-role{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.08em;margin-top:1px}
+.sidebar-nav{padding:8px;flex:1}
+.nav-section-label{
+  font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.1em;
+  padding:8px 8px 4px;font-weight:600;
+}
+.nav-item{
+  display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:var(--r2);
+  font-size:13px;font-weight:500;color:var(--text2);border:none;background:transparent;
+  width:100%;text-align:left;transition:all .15s;cursor:pointer;margin-bottom:2px;
+  font-family:'Instrument Sans',sans-serif;
+}
+.nav-item:hover{background:var(--wire2);color:var(--text)}
+.nav-item.active{background:var(--cyan-dim);color:var(--cyan);font-weight:600}
+.nav-item .nav-icon{font-size:16px;width:20px;text-align:center;flex-shrink:0}
+.nav-badge{
+  margin-left:auto;background:var(--rose);color:#fff;font-size:10px;
+  padding:1px 6px;border-radius:10px;font-weight:700;
+}
+.sidebar-footer{padding:12px}
+.sidebar-footer .btn{width:100%}
+
+/* Admin main area */
+.admin-main{margin-left:240px;flex:1;display:flex;flex-direction:column;min-height:100vh}
+.admin-topbar{
+  background:rgba(13,15,20,0.85);backdrop-filter:blur(16px);
+  border-bottom:1px solid var(--wire3);padding:0 28px;height:60px;
+  display:flex;align-items:center;justify-content:space-between;
+  position:sticky;top:0;z-index:40;
+}
+.topbar-title{font-family:'Syne',sans-serif;font-size:17px;font-weight:700;color:var(--text)}
+.topbar-right{display:flex;align-items:center;gap:10px}
+.sim-clock{
+  font-size:13px;color:var(--cyan);background:var(--cyan-dim);
+  border:1px solid rgba(34,211,238,0.2);border-radius:6px;padding:4px 12px;
+  font-weight:600;letter-spacing:.05em;
+}
+.admin-content{padding:24px 28px;flex:1}
+
+/* =================== CUSTOMER LAYOUT =================== */
+#screen-customer{display:flex;min-height:100vh}
+.cust-sidebar{
+  width:220px;flex-shrink:0;background:var(--ink2);
+  border-right:1px solid var(--wire);
+  display:flex;flex-direction:column;position:fixed;top:0;left:0;height:100vh;z-index:50;
+}
+.cust-main{margin-left:220px;flex:1;display:flex;flex-direction:column;min-height:100vh}
+.cust-content{padding:24px 28px;flex:1}
+
+/* =================== CARDS =================== */
+.card{
+  background:var(--ink2);border:1px solid var(--wire);
+  border-radius:var(--r);padding:20px;position:relative;overflow:hidden;
+}
+.card::after{
+  content:'';position:absolute;top:0;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(34,211,238,0.15),transparent);
+  pointer-events:none;
+}
+.card-title{
+  font-size:11px;text-transform:uppercase;letter-spacing:.12em;
+  color:var(--text3);font-weight:700;margin-bottom:14px;
+  display:flex;align-items:center;gap:8px;
+}
+.card-title-dot{width:6px;height:6px;border-radius:50%}
+
+/* =================== KPI CARDS =================== */
+.kpi{
+  background:var(--ink2);border:1px solid var(--wire);border-radius:var(--r);
+  padding:18px;position:relative;overflow:hidden;
+}
+.kpi::before{
+  content:'';position:absolute;top:0;right:0;width:80px;height:80px;
+  border-radius:50%;filter:blur(30px);opacity:.4;pointer-events:none;
+}
+.kpi.cyan::before{background:var(--cyan)}
+.kpi.lime::before{background:var(--lime)}
+.kpi.amber::before{background:var(--amber)}
+.kpi.violet::before{background:var(--violet)}
+.kpi.rose::before{background:var(--rose)}
+.kpi-label{font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.1em;font-weight:600;margin-bottom:8px}
+.kpi-value{font-family:'Syne',sans-serif;font-size:30px;font-weight:800;line-height:1;margin-bottom:4px}
+.kpi-sub{font-size:12px;color:var(--text2)}
+
+/* =================== BADGES =================== */
+.badge{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700;letter-spacing:.03em}
+.badge-cyan{background:var(--cyan-dim);color:var(--cyan);border:1px solid rgba(34,211,238,0.2)}
+.badge-lime{background:var(--lime-dim);color:var(--lime);border:1px solid rgba(74,222,128,0.2)}
+.badge-amber{background:var(--amber-dim);color:var(--amber);border:1px solid rgba(251,191,36,0.2)}
+.badge-rose{background:var(--rose-dim);color:var(--rose);border:1px solid rgba(248,113,113,0.2)}
+.badge-violet{background:var(--violet-dim);color:var(--violet);border:1px solid rgba(167,139,250,0.2)}
+.badge-wire{background:var(--wire2);color:var(--text2);border:1px solid var(--wire)}
+
+/* =================== TABLE =================== */
+.table-wrap{overflow-x:auto;border-radius:var(--r2);border:1px solid var(--wire)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+thead th{
+  padding:10px 14px;text-align:left;font-size:10px;text-transform:uppercase;
+  letter-spacing:.1em;color:var(--text3);font-weight:700;
+  background:var(--ink3);border-bottom:1px solid var(--wire);white-space:nowrap;
+}
+tbody td{padding:11px 14px;border-bottom:1px solid var(--wire3);color:var(--text2);vertical-align:middle}
+tbody tr:last-child td{border-bottom:none}
+tbody tr:hover td{background:rgba(255,255,255,0.02)}
+.mono{font-family:'Syne',sans-serif;font-size:12px}
+
+/* =================== SOC BAR =================== */
+.soc-wrap{display:flex;align-items:center;gap:8px}
+.soc-track{flex:1;height:5px;background:rgba(255,255,255,0.07);border-radius:3px;overflow:hidden}
+.soc-fill{height:100%;border-radius:3px;transition:width .5s ease}
+.soc-num{font-size:11px;font-weight:700;min-width:32px;text-align:right}
+
+/* =================== STATION CARDS =================== */
+.station-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.station{
+  background:var(--ink3);border:1.5px solid var(--wire);border-radius:var(--r2);
+  padding:14px;text-align:center;transition:all .25s;
+}
+.station.charging{border-color:rgba(74,222,128,0.4);background:rgba(74,222,128,0.04);animation:stGlow 2.5s ease-in-out infinite}
+.station.v2g{border-color:rgba(167,139,250,0.4);background:rgba(167,139,250,0.04);animation:v2gGlow 2.5s ease-in-out infinite}
+.station.maintenance{border-color:rgba(248,113,113,0.3);opacity:.55}
+@keyframes stGlow{0%,100%{box-shadow:none}50%{box-shadow:0 0 16px rgba(74,222,128,0.15)}}
+@keyframes v2gGlow{0%,100%{box-shadow:none}50%{box-shadow:0 0 16px rgba(167,139,250,0.15)}}
+.station-id{font-size:10px;color:var(--text3);margin-bottom:8px;font-weight:600;letter-spacing:.05em}
+.station-icon{font-size:26px;margin-bottom:8px;display:block}
+.station-badge{
+  display:inline-block;font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;
+  padding:3px 8px;border-radius:10px;margin-bottom:6px;
+}
+.sbg-free{background:var(--wire2);color:var(--text3)}
+.sbg-charging{background:rgba(74,222,128,0.15);color:var(--lime)}
+.sbg-v2g{background:rgba(167,139,250,0.15);color:var(--violet)}
+.sbg-maint{background:rgba(248,113,113,0.15);color:var(--rose)}
+.station-ev{font-size:11px;color:var(--text2);margin-top:4px}
+.station-kw{font-size:12px;color:var(--cyan);font-weight:600;margin-top:3px}
+
+/* =================== LOG =================== */
+.log-box{
+  background:var(--ink3);border:1px solid var(--wire);border-radius:var(--r2);
+  padding:10px;height:180px;overflow-y:auto;font-size:11px;
+}
+.log-box::-webkit-scrollbar{width:3px}
+.log-box::-webkit-scrollbar-thumb{background:var(--wire)}
+.log-row{display:flex;gap:10px;padding:3px 0;border-bottom:1px solid var(--wire3);animation:logIn .2s ease}
+@keyframes logIn{from{opacity:0}to{opacity:1}}
+.log-t{color:var(--text3);flex-shrink:0;font-weight:600}
+.lc-info{color:var(--cyan)}.lc-ok{color:var(--lime)}.lc-warn{color:var(--amber)}.lc-err{color:var(--rose)}.lc-v2g{color:var(--violet)}
+
+/* =================== MODAL =================== */
+.overlay{
+  position:fixed;inset:0;background:rgba(0,0,0,0.75);backdrop-filter:blur(6px);
+  z-index:200;display:flex;align-items:center;justify-content:center;padding:16px;
+  opacity:0;pointer-events:none;transition:opacity .2s;
+}
+.overlay.open{opacity:1;pointer-events:auto}
+.modal{
+  background:var(--ink2);border:1px solid var(--wire);border-radius:18px;
+  padding:28px;width:100%;max-width:500px;box-shadow:0 32px 80px rgba(0,0,0,0.6),0 0 0 1px rgba(34,211,238,0.06);
+  transform:scale(.95);transition:transform .2s;
+}
+.overlay.open .modal{transform:scale(1)}
+.modal-title{font-family:'Syne',sans-serif;font-size:20px;font-weight:700;margin-bottom:20px;display:flex;align-items:center;gap:10px}
+.modal-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:24px}
+
+/* =================== NOTIFICATION =================== */
+#notif-area{position:fixed;bottom:24px;right:24px;z-index:300;display:flex;flex-direction:column;gap:8px;pointer-events:none;max-width:340px}
+.notif{
+  background:var(--ink2);border:1px solid var(--wire);border-radius:var(--r);
+  padding:12px 16px;box-shadow:var(--shadow);animation:notifIn .3s cubic-bezier(.16,1,.3,1);pointer-events:auto;
+}
+@keyframes notifIn{from{opacity:0;transform:translateX(20px)}to{opacity:1;transform:none}}
+.notif-head{font-weight:700;font-size:13px;margin-bottom:3px}
+.notif-body{font-size:12px;color:var(--text2)}
+.notif.nt-ok .notif-head{color:var(--lime)}
+.notif.nt-err .notif-head{color:var(--rose)}
+.notif.nt-info .notif-head{color:var(--cyan)}
+.notif.nt-warn .notif-head{color:var(--amber)}
+
+/* =================== TIMELINE =================== */
+.timeline-wrap{overflow-x:auto;padding-bottom:6px}
+.tl{min-width:800px;position:relative}
+.tl-header{display:grid;grid-template-columns:90px repeat(24,1fr);margin-bottom:4px}
+.tl-h{font-size:9px;color:var(--text3);text-align:center;font-weight:600;border-left:1px solid var(--wire3)}
+.tl-row{display:grid;grid-template-columns:90px repeat(24,1fr);height:30px;margin-bottom:4px;align-items:center}
+.tl-label{font-size:11px;color:var(--text2);padding-right:8px;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tl-cell{height:26px;border-left:1px solid rgba(255,255,255,0.03);position:relative}
+.tl-block{position:absolute;top:2px;height:22px;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;overflow:hidden;white-space:nowrap;cursor:default}
+.tl-charge{background:linear-gradient(90deg,rgba(74,222,128,.85),rgba(34,211,238,.85));color:#000}
+.tl-v2g{background:linear-gradient(90deg,rgba(167,139,250,.8),rgba(248,113,113,.7));color:#fff}
+.tl-dnd{background:rgba(248,113,113,.2);border:1px dashed rgba(248,113,113,.4)}
+.tl-now{position:absolute;top:0;bottom:0;width:2px;background:var(--amber);box-shadow:0 0 8px var(--amber);z-index:5;pointer-events:none}
+
+/* =================== CHARTS =================== */
+.chart-h180{height:180px;position:relative}
+.chart-h220{height:220px;position:relative}
+.chart-h260{height:260px;position:relative}
+
+/* =================== DIVIDER =================== */
+.divider{height:1px;background:var(--wire3);margin:16px 0}
+
+/* =================== BOOKING STEPS =================== */
+.steps{display:flex;gap:0;margin-bottom:24px}
+.step{
+  flex:1;display:flex;flex-direction:column;align-items:center;position:relative;
+}
+.step::after{
+  content:'';position:absolute;top:14px;left:50%;width:100%;height:2px;
+  background:var(--wire);z-index:0;
+}
+.step:last-child::after{display:none}
+.step-circle{
+  width:28px;height:28px;border-radius:50%;border:2px solid var(--wire);
+  background:var(--ink3);display:flex;align-items:center;justify-content:center;
+  font-size:11px;font-weight:700;color:var(--text3);z-index:1;transition:all .3s;
+}
+.step.active .step-circle{border-color:var(--cyan);background:var(--cyan);color:#000}
+.step.done .step-circle{border-color:var(--lime);background:var(--lime);color:#000}
+.step.active::after,.step.done::after{background:var(--cyan)}
+.step-label{font-size:10px;color:var(--text3);margin-top:5px;text-align:center;font-weight:600}
+.step.active .step-label{color:var(--cyan)}
+.step.done .step-label{color:var(--lime)}
+
+/* =================== MY BOOKINGS LIST =================== */
+.booking-card{
+  background:var(--ink3);border:1.5px solid var(--wire);border-radius:var(--r2);
+  padding:14px 16px;display:flex;align-items:center;gap:14px;
+  transition:border-color .2s;animation:slideUp .3s ease;
+}
+@keyframes slideUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.booking-card.bc-allocated{border-left:3px solid var(--lime)}
+.booking-card.bc-waiting{border-left:3px solid var(--amber)}
+.booking-card.bc-completed{border-left:3px solid var(--cyan)}
+.booking-card.bc-rejected{border-left:3px solid var(--rose);opacity:.65}
+.bk-icon{font-size:26px;flex-shrink:0}
+.bk-info{flex:1;min-width:0}
+.bk-name{font-size:14px;font-weight:600;color:var(--text)}
+.bk-meta{font-size:12px;color:var(--text2);display:flex;gap:12px;flex-wrap:wrap;margin-top:3px}
+.bk-right{text-align:right;flex-shrink:0}
+
+/* =================== MARKET CARD =================== */
+.mkt-card{background:var(--ink3);border:1px solid var(--wire);border-radius:var(--r2);padding:14px;text-align:center}
+.mkt-name{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.1em;font-weight:700;margin-bottom:8px}
+.mkt-buy{font-family:'Syne',sans-serif;font-size:19px;font-weight:700;color:var(--rose)}
+.mkt-sell{font-family:'Syne',sans-serif;font-size:19px;font-weight:700;color:var(--lime)}
+.mkt-unit{font-size:10px;color:var(--text3);margin-top:2px}
+
+/* =================== ALGO STEPS =================== */
+.algo-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--wire3)}
+.algo-row:last-child{border:none}
+.algo-num{width:26px;height:26px;border-radius:50%;background:var(--ink4);border:1.5px solid var(--wire);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:var(--cyan);flex-shrink:0}
+.algo-label{font-size:13px;color:var(--text2);flex:1}
+.algo-status{font-size:11px;font-weight:700}
+.as-done{color:var(--lime)}.as-run{color:var(--amber);animation:blink 1s infinite}.as-pend{color:var(--text3)}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
+
+/* =================== PROGRESS =================== */
+.progress{height:5px;background:rgba(255,255,255,0.07);border-radius:3px;overflow:hidden}
+.progress-fill{height:100%;border-radius:3px;background:linear-gradient(90deg,var(--cyan),var(--lime));transition:width .5s ease}
+
+/* =================== COMPARE TABLE =================== */
+.compare-table{width:100%;border-collapse:collapse;font-size:13px}
+.compare-table th{padding:10px 14px;text-align:left;font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:var(--text3);font-weight:700;background:var(--ink3);border-bottom:1px solid var(--wire);white-space:nowrap}
+.compare-table td{padding:10px 14px;border-bottom:1px solid var(--wire3);color:var(--text2)}
+.compare-table tr:last-child td{border:none}
+td.good{color:var(--lime);font-weight:700}
+td.bad{color:var(--rose)}
+
+/* =================== PAGE HEADER =================== */
+.page-header{margin-bottom:22px}
+.page-title{font-family:'Syne',sans-serif;font-size:24px;font-weight:800;color:var(--text);letter-spacing:-.02em}
+.page-sub{font-size:13px;color:var(--text3);margin-top:4px}
+
+/* =================== RESPONSIVE =================== */
+@media(max-width:1024px){
+  .sidebar,.cust-sidebar{width:200px}
+  .admin-main,.cust-main{margin-left:200px}
+  .grid-4{grid-template-columns:1fr 1fr}
+}
+@media(max-width:768px){
+  .sidebar,.cust-sidebar{transform:translateX(-100%);width:240px}
+  .admin-main,.cust-main{margin-left:0}
+  .grid-2,.grid-3,.grid-4{grid-template-columns:1fr}
+  .form-row{grid-template-columns:1fr}
+  .admin-content,.cust-content{padding:16px}
+}
+
+/* =================== LIVE DOT =================== */
+.live-dot{width:7px;height:7px;border-radius:50%;background:var(--lime);animation:pls 2s infinite}
+@keyframes pls{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.7)}}
+
+/* =================== EMPTY STATE =================== */
+.empty-state{text-align:center;padding:40px 20px}
+.empty-icon{font-size:40px;margin-bottom:12px;opacity:.4}
+.empty-text{font-size:14px;color:var(--text3)}
+</style>
+</head>
+<body>
+<!-- ===================== AUTH SCREEN ===================== -->
+<div id="screen-auth" class="screen">
+  <div class="auth-card">
+    <div class="auth-hero">
+      <div class="auth-logo">⚡ V2G-PARK</div>
+      <div class="auth-tagline">Smart EV Parking Management System</div>
+    </div>
+    <div class="auth-body">
+      <div class="auth-tabs">
+        <button class="auth-tab active" onclick="showAuthTab('login')">Sign In</button>
+        <button class="auth-tab" onclick="showAuthTab('register')">Register</button>
+      </div>
+
+      <!-- LOGIN FORM -->
+      <div id="auth-login">
+        <div class="form-field">
+          <label class="form-label">Email Address</label>
+          <input class="form-input" id="login-email" type="email" placeholder="you@company.com">
+        </div>
+        <div class="form-field">
+          <label class="form-label">Password</label>
+          <input class="form-input" id="login-password" type="password" placeholder="Enter password">
+          <div class="form-hint">Demo — admin@v2g.com / admin123 &nbsp;|&nbsp; register as customer</div>
+        </div>
+        <div class="form-error hidden" id="login-error">❌ Invalid email or password</div>
+        <button class="btn btn-primary w-full mt-16" onclick="doLogin()">Sign In →</button>
+      </div>
+
+      <!-- REGISTER FORM -->
+      <div id="auth-register" class="hidden">
+        <div class="form-row">
+          <div class="form-field">
+            <label class="form-label">First Name</label>
+            <input class="form-input" id="reg-first" placeholder="Alice">
+          </div>
+          <div class="form-field">
+            <label class="form-label">Last Name</label>
+            <input class="form-input" id="reg-last" placeholder="Chen">
+          </div>
+        </div>
+        <div class="form-field">
+          <label class="form-label">Work Email</label>
+          <input class="form-input" id="reg-email" type="email" placeholder="alice@company.com">
+        </div>
+        <div class="form-field">
+          <label class="form-label">Password</label>
+          <input class="form-input" id="reg-pass" type="password" placeholder="Min 6 characters">
+        </div>
+        <div class="form-field">
+          <label class="form-label">Vehicle Model</label>
+          <select class="form-select" id="reg-vehicle">
+            <option>Tesla Model 3</option>
+            <option>Nissan Leaf</option>
+            <option>BMW i3</option>
+            <option>Hyundai IONIQ 5</option>
+            <option>VW ID.4</option>
+            <option>Renault Zoe</option>
+            <option>Audi e-tron</option>
+            <option>Kia EV6</option>
+          </select>
+        </div>
+        <div class="form-error hidden" id="reg-error"></div>
+        <button class="btn btn-primary w-full mt-16" onclick="doRegister()">Create Account →</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== ADMIN SCREEN ===================== -->
+<div id="screen-admin" class="screen hidden">
+  <!-- Sidebar -->
+  <div class="sidebar">
+    <div class="sidebar-logo">
+      <div class="brand">⚡ V2G-PARK</div>
+      <div class="brand-sub">Admin Console</div>
+    </div>
+    <div class="sidebar-user">
+      <div class="flex items-center gap-8">
+        <div class="user-avatar" style="background:linear-gradient(135deg,#22d3ee,#818cf8);color:#000">A</div>
+        <div>
+          <div class="user-name" id="admin-name-display">Admin</div>
+          <div class="user-role">System Administrator</div>
+        </div>
+      </div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Overview</div>
+      <button class="nav-item active" onclick="adminNav('overview')"><span class="nav-icon">📊</span>Dashboard</button>
+      <div class="nav-section-label">Management</div>
+      <button class="nav-item" onclick="adminNav('customers')"><span class="nav-icon">👥</span>Customers<span class="nav-badge" id="cust-badge">0</span></button>
+      <button class="nav-item" onclick="adminNav('bookings')"><span class="nav-icon">📋</span>All Bookings</button>
+      <button class="nav-item" onclick="adminNav('stations')"><span class="nav-icon">🔌</span>Stations</button>
+      <div class="nav-section-label">Operations</div>
+      <button class="nav-item" onclick="adminNav('schedule')"><span class="nav-icon">📅</span>Schedule</button>
+      <button class="nav-item" onclick="adminNav('markets')"><span class="nav-icon">📈</span>Energy Markets</button>
+      <button class="nav-item" onclick="adminNav('algorithm')"><span class="nav-icon">🧮</span>Algorithm</button>
+      <button class="nav-item" onclick="adminNav('comparison')"><span class="nav-icon">⚖️</span>Comparison</button>
+    </nav>
+    <div class="sidebar-footer">
+      <div style="border-top:1px solid var(--wire);padding-top:12px;margin-bottom:8px">
+        <div style="font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.1em;font-weight:700;margin-bottom:8px;padding:0 4px">Session</div>
+        <button
+          class="btn w-full btn-sm"
+          onclick="logout()"
+          style="background:rgba(248,113,113,0.12);color:var(--rose);border:1.5px solid rgba(248,113,113,0.35);font-weight:700;justify-content:center;gap:8px;transition:all .2s;"
+          onmouseover="this.style.background='rgba(248,113,113,0.25)';this.style.borderColor='rgba(248,113,113,0.6)'"
+          onmouseout="this.style.background='rgba(248,113,113,0.12)';this.style.borderColor='rgba(248,113,113,0.35)'"
+        >
+          <span style="font-size:15px">🚪</span> Sign Out
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main -->
+  <div class="admin-main">
+    <div class="admin-topbar">
+      <div class="topbar-title" id="admin-page-title">Dashboard</div>
+      <div class="topbar-right">
+        <div class="flex items-center gap-8">
+          <div class="live-dot"></div>
+          <span style="font-size:11px;color:var(--text3)">LIVE</span>
+        </div>
+        <div class="sim-clock" id="admin-clock">08:00</div>
+        <button class="btn btn-ghost btn-sm" onclick="toggleSim()" id="sim-toggle-btn">▶ Start Sim</button>
+        <button
+          class="btn btn-sm"
+          onclick="logout()"
+          style="background:rgba(248,113,113,0.1);color:var(--rose);border:1.5px solid rgba(248,113,113,0.3);font-weight:700;"
+          onmouseover="this.style.background='rgba(248,113,113,0.22)'"
+          onmouseout="this.style.background='rgba(248,113,113,0.1)'"
+        >🚪 Logout</button>
+      </div>
+    </div>
+    <div class="admin-content" id="admin-panels">
+
+      <!-- OVERVIEW PANEL -->
+      <div id="ap-overview">
+        <div class="page-header">
+          <div class="page-title">System Overview</div>
+          <div class="page-sub">Real-time monitoring of all EV charging operations</div>
+        </div>
+        <div class="grid-4 mb-16">
+          <div class="kpi cyan">
+            <div class="kpi-label">Total Revenue</div>
+            <div class="kpi-value" style="color:var(--lime)" id="adm-revenue">€0</div>
+            <div class="kpi-sub" id="adm-rev-sub">↑ +€0 vs greedy</div>
+          </div>
+          <div class="kpi lime">
+            <div class="kpi-label">EVs Allocated</div>
+            <div class="kpi-value" style="color:var(--cyan)" id="adm-allocated">0/0</div>
+            <div class="kpi-sub" id="adm-alloc-sub">—</div>
+          </div>
+          <div class="kpi amber">
+            <div class="kpi-label">Grid Power</div>
+            <div class="kpi-value" style="color:var(--violet)" id="adm-power">0 kW</div>
+            <div class="kpi-sub" id="adm-power-sub">—</div>
+          </div>
+          <div class="kpi violet">
+            <div class="kpi-label">Dissatisfaction</div>
+            <div class="kpi-value" style="color:var(--amber)" id="adm-diss">0%</div>
+            <div class="kpi-sub" id="adm-diss-sub">—</div>
+          </div>
+        </div>
+        <div class="grid-2 gap-16 mb-16">
+          <div class="card">
+            <div class="card-title"><div class="card-title-dot" style="background:var(--cyan)"></div>Real-Time Power Flow</div>
+            <div class="chart-h220"><canvas id="adm-power-chart"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="card-title"><div class="card-title-dot" style="background:var(--violet)"></div>Station Occupancy</div>
+            <div class="chart-h180"><canvas id="adm-occ-chart"></canvas></div>
+            <div class="divider"></div>
+            <div class="flex justify-between" style="font-size:12px;color:var(--text2)">
+              <span>⚡ Charging: <b id="st-charging" style="color:var(--lime)">0</b></span>
+              <span>🔋 V2G: <b id="st-v2g" style="color:var(--violet)">0</b></span>
+              <span>🔌 Free: <b id="st-free" style="color:var(--text3)">0</b></span>
+            </div>
+          </div>
+        </div>
+        <div class="grid-2 gap-16">
+          <div class="card">
+            <div class="card-title"><div class="card-title-dot" style="background:var(--amber)"></div>Market Prices Now</div>
+            <div class="grid-3 gap-12">
+              <div class="mkt-card"><div class="mkt-name">DAM</div><div class="mkt-buy" id="mkt-dam-buy">—</div><div class="mkt-unit">€/kWh buy</div><div class="mkt-sell" id="mkt-dam-sell">—</div><div class="mkt-unit">€/kWh sell</div></div>
+              <div class="mkt-card"><div class="mkt-name">IDM</div><div class="mkt-buy" id="mkt-idm-buy">—</div><div class="mkt-unit">€/kWh buy</div><div class="mkt-sell" id="mkt-idm-sell">—</div><div class="mkt-unit">€/kWh sell</div></div>
+              <div class="mkt-card"><div class="mkt-name">ASM</div><div class="mkt-buy" id="mkt-asm-buy">—</div><div class="mkt-unit">€/kWh buy</div><div class="mkt-sell" id="mkt-asm-sell">—</div><div class="mkt-unit">€/kWh sell</div></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="flex justify-between items-center mb-12"><div class="card-title" style="margin:0"><div class="card-title-dot" style="background:var(--lime)"></div>System Log</div><button class="btn btn-ghost btn-xs" onclick="clearLog()">Clear</button></div>
+            <div class="log-box" id="adm-log"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CUSTOMERS PANEL -->
+      <div id="ap-customers" class="hidden">
+        <div class="page-header flex justify-between items-center">
+          <div><div class="page-title">Customer Records</div><div class="page-sub">All registered users and their vehicle information</div></div>
+          <div class="badge badge-cyan" id="cust-total-badge">0 users</div>
+        </div>
+        <div class="card">
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>#</th><th>Name</th><th>Email</th><th>Vehicle</th><th>Registered</th><th>Bookings</th><th>Status</th></tr></thead>
+              <tbody id="cust-table-body"><tr><td colspan="7" style="text-align:center;padding:30px;color:var(--text3)">No customers yet</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ALL BOOKINGS PANEL -->
+      <div id="ap-bookings" class="hidden">
+        <div class="page-header flex justify-between items-center">
+          <div><div class="page-title">All Booking Records</div><div class="page-sub">Complete charging session history for all users</div></div>
+          <div class="flex gap-8">
+            <select class="form-select" style="width:140px;padding:7px 10px;font-size:12px" id="bk-filter" onchange="renderAdminBookings()">
+              <option value="">All Statuses</option>
+              <option value="allocated">Allocated</option>
+              <option value="waiting">Waiting</option>
+              <option value="completed">Completed</option>
+              <option value="rejected">Rejected</option>
+            </select>
+          </div>
+        </div>
+        <div class="card">
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>#</th><th>Customer</th><th>Vehicle</th><th>Arrival</th><th>Departure</th><th>Init SOC</th><th>Target SOC</th><th>Station</th><th>V2G</th><th>Revenue</th><th>Status</th></tr></thead>
+              <tbody id="bk-table-body"><tr><td colspan="11" style="text-align:center;padding:30px;color:var(--text3)">No bookings yet</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- STATIONS PANEL -->
+      <div id="ap-stations" class="hidden">
+        <div class="page-header"><div class="page-title">Charging Stations</div><div class="page-sub">Monitor and manage all 8 charging stations</div></div>
+        <div class="card mb-16">
+          <div class="card-title"><div class="card-title-dot"></div>Station Grid — Live Status</div>
+          <div class="station-grid" id="adm-station-grid"></div>
+        </div>
+        <div class="card">
+          <div class="card-title"><div class="card-title-dot" style="background:var(--amber)"></div>Per-Station Power (kW)</div>
+          <div class="chart-h220"><canvas id="adm-station-power-chart"></canvas></div>
+        </div>
+      </div>
+
+      <!-- SCHEDULE PANEL -->
+      <div id="ap-schedule" class="hidden">
+        <div class="page-header"><div class="page-title">Charging Schedule Timeline</div><div class="page-sub">24-hour allocation view for all active EVs</div></div>
+        <div class="card">
+          <div class="flex justify-between items-center mb-16">
+            <div class="flex gap-12">
+              <span class="badge badge-lime">█ Charging</span>
+              <span class="badge badge-violet">█ V2G</span>
+              <span class="badge badge-rose" style="border-style:dashed">⋯ DND</span>
+            </div>
+          </div>
+          <div class="timeline-wrap"><div class="tl" id="adm-timeline"></div></div>
+          <div class="divider"></div>
+          <div class="grid-3 gap-12">
+            <div class="card" style="padding:14px">
+              <div class="card-title" style="margin-bottom:8px"><div class="card-title-dot"></div>Offline Plan</div>
+              <div style="font-size:12px;color:var(--text2);line-height:1.6">Pre-computed day-ahead trajectories using scenario-based MILP with historical data.</div>
+              <div class="progress mt-8"><div class="progress-fill" style="width:100%"></div></div>
+              <div style="font-size:11px;color:var(--lime);margin-top:5px">✓ Plan loaded</div>
+            </div>
+            <div class="card" style="padding:14px">
+              <div class="card-title" style="margin-bottom:8px"><div class="card-title-dot" style="background:var(--amber)"></div>Online Adherence</div>
+              <div style="font-size:12px;color:var(--text2);line-height:1.6">Real-time algorithm stays close to offline plan while handling actual deviations.</div>
+              <div class="progress mt-8"><div class="progress-fill" id="adm-adherence-bar" style="width:78%;background:linear-gradient(90deg,var(--amber),var(--cyan))"></div></div>
+              <div style="font-size:11px;color:var(--amber);margin-top:5px" id="adm-adherence-label">78% plan adherence</div>
+            </div>
+            <div class="card" style="padding:14px">
+              <div class="card-title" style="margin-bottom:8px"><div class="card-title-dot" style="background:var(--violet)"></div>MILP Solver</div>
+              <div style="font-size:12px;color:var(--text2);line-height:1.6">Gurobi via Pyomo. ~6s per request (online), ~3hr (offline day-ahead).</div>
+              <div style="font-size:11px;color:var(--lime);margin-top:10px">✓ Stage 1 &amp; 2 optimal</div>
+              <div style="font-size:11px;color:var(--cyan);margin-top:3px">✓ Markets DAM·IDM·ASM</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- MARKETS PANEL -->
+      <div id="ap-markets" class="hidden">
+        <div class="page-header"><div class="page-title">Energy Markets</div><div class="page-sub">DAM, IDM, and ASM participation and price monitoring</div></div>
+        <div class="grid-2 gap-16 mb-16">
+          <div class="card">
+            <div class="card-title"><div class="card-title-dot"></div>24h Price Profiles</div>
+            <div class="chart-h260"><canvas id="adm-mkt-price-chart"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="card-title"><div class="card-title-dot" style="background:var(--violet)"></div>Market Power Exchange</div>
+            <div class="chart-h260"><canvas id="adm-mkt-power-chart"></canvas></div>
+          </div>
+        </div>
+        <div class="grid-3 gap-16">
+          <div class="card"><div class="card-title"><div class="card-title-dot"></div>Day-Ahead Market (DAM)</div><div style="font-size:12px;color:var(--text2);line-height:1.7">Lower volatility. Pre-committed 24hr ahead. Parking manager buys/sells energy to schedule charging sessions.</div><div class="flex justify-between mt-12 text-sm"><span style="color:var(--rose)" id="adm-dam-buy">Buy: —</span><span style="color:var(--lime)" id="adm-dam-sell">Sell: —</span></div></div>
+          <div class="card"><div class="card-title"><div class="card-title-dot" style="background:var(--amber)"></div>Intraday Market (IDM)</div><div style="font-size:12px;color:var(--text2);line-height:1.7">Higher volatility. Real-time corrections. Novel in this paper — enables dynamic intraday energy trading beyond day-ahead commitments.</div><div class="flex justify-between mt-12 text-sm"><span style="color:var(--rose)" id="adm-idm-buy">Buy: —</span><span style="color:var(--lime)" id="adm-idm-sell">Sell: —</span></div></div>
+          <div class="card"><div class="card-title"><div class="card-title-dot" style="background:var(--violet)"></div>Ancillary Service (ASM)</div><div style="font-size:12px;color:var(--text2);line-height:1.7">Grid balancing. V2G batteries act as virtual reserves. Upward/downward power adjustments. Min delivery duration T_asm enforced.</div><div class="flex justify-between mt-12 text-sm"><span style="color:var(--violet)" id="adm-asm-up">Up: —</span><span style="color:var(--cyan)" id="adm-asm-dn">Down: —</span></div></div>
+        </div>
+      </div>
+
+      <!-- ALGORITHM PANEL -->
+      <div id="ap-algorithm" class="hidden">
+        <div class="page-header"><div class="page-title">MILP Algorithm</div><div class="page-sub">Two-stage optimization engine details and live trace</div></div>
+        <div class="grid-2 gap-16 mb-16">
+          <div class="card">
+            <div class="card-title"><div class="card-title-dot"></div>Two-Stage MILP Formulation</div>
+            <div class="card" style="padding:14px;margin-bottom:12px;border-color:rgba(34,211,238,.2)">
+              <div style="font-size:13px;font-weight:700;color:var(--cyan);margin-bottom:6px">Stage 1 — Assignment (Jₐ)</div>
+              <div style="font-size:12px;color:var(--text2);line-height:1.7">Minimizes deviation from offline day-ahead plan. Assigns incoming vehicles Q(S,F) to stations. Preserves previously allocated A(S,F). Enforces: single-station, consecutive slots, arrival/departure, DND periods.</div>
+              <div style="font-family:'Syne',monospace;font-size:11px;color:var(--cyan);background:var(--cyan-dim);border:1px solid rgba(34,211,238,.15);border-radius:6px;padding:8px;margin-top:10px">min Jₐ = Σᵢ Σⱼ Σₜ wᵢⱼ(t)·aᵢⱼ(t)</div>
+            </div>
+            <div class="card" style="padding:14px;border-color:rgba(167,139,250,.2)">
+              <div style="font-size:13px;font-weight:700;color:var(--violet);margin-bottom:6px">Stage 2 — Power (Jc)</div>
+              <div style="font-size:12px;color:var(--text2);line-height:1.7">Minimizes total power cost: EV charging/discharging, DAM/IDM/ASM market costs, QoS penalties. Enforces battery dynamics, ramp rates, SOC bounds, grid balance.</div>
+              <div style="font-family:'Syne',monospace;font-size:11px;color:var(--violet);background:var(--violet-dim);border:1px solid rgba(167,139,250,.15);border-radius:6px;padding:8px;margin-top:10px">min Jc = Σₜ [Cv(t)+Cidm(t)+Cdam(t)+Casm(t)] + Cy</div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="flex justify-between items-center mb-12">
+              <div class="card-title" style="margin:0"><div class="card-title-dot" style="background:var(--amber)"></div>Live Algorithm Trace</div>
+              <button class="btn btn-ghost btn-sm" onclick="runAlgoDemo()">▶ Run Demo</button>
+            </div>
+            <div id="algo-trace-rows">
+              <div class="algo-row"><div class="algo-num">→</div><div class="algo-label">New booking received in FIFO queue</div><div class="algo-status as-pend" id="at-1">—</div></div>
+              <div class="algo-row"><div class="algo-num">1a</div><div class="algo-label">Feasibility check (window, SOC range)</div><div class="algo-status as-pend" id="at-2">—</div></div>
+              <div class="algo-row"><div class="algo-num">1b</div><div class="algo-label">Stage 1: Solve assignment MILP</div><div class="algo-status as-pend" id="at-3">—</div></div>
+              <div class="algo-row"><div class="algo-num">1c</div><div class="algo-label">Station & slot allocated</div><div class="algo-status as-pend" id="at-4">—</div></div>
+              <div class="algo-row"><div class="algo-num">2a</div><div class="algo-label">Stage 2: Solve power MILP</div><div class="algo-status as-pend" id="at-5">—</div></div>
+              <div class="algo-row"><div class="algo-num">2b</div><div class="algo-label">Power profiles updated (all EVs)</div><div class="algo-status as-pend" id="at-6">—</div></div>
+              <div class="algo-row"><div class="algo-num">2c</div><div class="algo-label">Market participation computed</div><div class="algo-status as-pend" id="at-7">—</div></div>
+              <div class="algo-row"><div class="algo-num">✓</div><div class="algo-label">User notified with allocation result</div><div class="algo-status as-pend" id="at-8">—</div></div>
+            </div>
+            <div class="divider"></div>
+            <div style="font-size:12px;color:var(--text3)">Price hierarchy: <span style="color:var(--cyan);font-size:11px">c⁻idm &lt; c⁻dam &lt; c⁺dam &lt; c⁺idm &lt; c⁺v &lt; c⁻v</span></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title"><div class="card-title-dot" style="background:var(--lime)"></div>Offline + Online Workflow</div>
+          <div class="grid-3 gap-16 mt-8">
+            <div class="card" style="padding:14px"><div style="font-size:13px;font-weight:700;margin-bottom:8px">🌙 Offline (Night Before)</div><div style="font-size:12px;color:var(--text2);line-height:1.7">Generate K=10 scenarios. All EVs stochastic in Q′(S,F). Solve MILP (51). Export day-ahead plan: P̄dam, s̄asm, wᵢⱼ(t). Runtime ≈ 3 hours.</div></div>
+            <div class="card" style="padding:14px"><div style="font-size:13px;font-weight:700;margin-bottom:8px">☀️ Online (Real-time)</div><div style="font-size:12px;color:var(--text2);line-height:1.7">EV request → FIFO queue → Algorithm 1 (2-stage MILP) → adapt actual vs. forecast → recompute all power profiles. Runtime ≈ 6s/request.</div></div>
+            <div class="card" style="padding:14px"><div style="font-size:13px;font-weight:700;margin-bottom:8px">🎯 QoS Flexibility</div><div style="font-size:12px;color:var(--text2);line-height:1.7">Employee can accept ±y% SOC deviation for a discount. Algorithm "spreads" small dissatisfaction to maximise allocation count and total revenue.</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- COMPARISON PANEL -->
+      <div id="ap-comparison" class="hidden">
+        <div class="page-header"><div class="page-title">Performance Comparison</div><div class="page-sub">Optimal MILP vs. Greedy Allocation — 15-day simulation results</div></div>
+        <div class="grid-2 gap-16 mb-16">
+          <div class="card"><div class="card-title"><div class="card-title-dot"></div>Daily Revenue</div><div class="chart-h260"><canvas id="adm-comp-rev-chart"></canvas></div></div>
+          <div class="card"><div class="card-title"><div class="card-title-dot" style="background:var(--rose)"></div>Unallocated EV Rate (%)</div><div class="chart-h260"><canvas id="adm-comp-alloc-chart"></canvas></div></div>
+        </div>
+        <div class="card">
+          <div class="flex justify-between items-center mb-16">
+            <div class="card-title" style="margin:0"><div class="card-title-dot" style="background:var(--lime)"></div>Statistical Results (150 EVs, 70 Stations)</div>
+            <div class="flex gap-8"><span class="badge badge-lime">Without Flex</span><span class="badge badge-cyan">With SOC Flexibility</span></div>
+          </div>
+          <div class="table-wrap">
+            <table class="compare-table">
+              <thead><tr><th>Metric</th><th>Optimal (No Flex)</th><th>Greedy (No Flex)</th><th>Optimal (With Flex)</th><th>Greedy (With Flex)</th></tr></thead>
+              <tbody>
+                <tr><td>Mean Revenue</td><td class="good">€6,396</td><td class="bad">€5,838</td><td class="good">€6,481</td><td class="bad">€6,201</td></tr>
+                <tr><td>Revenue Std. Dev.</td><td class="good">±€513</td><td>±€423</td><td class="good">±€447</td><td>±€297</td></tr>
+                <tr><td>Non-Allocated EVs</td><td class="good">1.33%</td><td class="bad">24.89%</td><td class="good">0.00%</td><td class="bad">23.55%</td></tr>
+                <tr><td>Std. Dev. Non-Alloc</td><td class="good">±2.66%</td><td class="bad">±5.69%</td><td class="good">±0.00%</td><td class="bad">±8.02%</td></tr>
+                <tr><td>Mean Dissatisfaction</td><td class="good">0.69%</td><td class="bad">10.21%</td><td>5.44%</td><td class="bad">13.94%</td></tr>
+                <tr><td>Dissatisfaction Std.</td><td class="good">±5.95%</td><td class="bad">±18.76%</td><td>±5.99%</td><td class="bad">±17.12%</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="grid-3 gap-12 mt-16">
+            <div class="card" style="padding:14px;text-align:center"><div style="font-size:12px;color:var(--lime);font-weight:700;margin-bottom:6px">Revenue Advantage</div><div style="font-family:'Syne',sans-serif;font-size:32px;font-weight:800;color:var(--lime)">+9.6%</div><div style="font-size:11px;color:var(--text3)">Optimal vs. Greedy (no flex)</div></div>
+            <div class="card" style="padding:14px;text-align:center"><div style="font-size:12px;color:var(--cyan);font-weight:700;margin-bottom:6px">Allocation Rate</div><div style="font-family:'Syne',sans-serif;font-size:32px;font-weight:800;color:var(--cyan)">18.9×</div><div style="font-size:11px;color:var(--text3)">Better allocation (98.7% vs 75.1%)</div></div>
+            <div class="card" style="padding:14px;text-align:center"><div style="font-size:12px;color:var(--violet);font-weight:700;margin-bottom:6px">Lower Dissatisfaction</div><div style="font-family:'Syne',sans-serif;font-size:32px;font-weight:800;color:var(--violet)">14.8×</div><div style="font-size:11px;color:var(--text3)">0.69% vs 10.21%</div></div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- end admin-panels -->
+  </div><!-- end admin-main -->
+</div><!-- end screen-admin -->
+
+<!-- ===================== CUSTOMER SCREEN ===================== -->
+<div id="screen-customer" class="screen hidden">
+  <div class="cust-sidebar">
+    <div class="sidebar-logo">
+      <div class="brand">⚡ V2G-PARK</div>
+      <div class="brand-sub">Customer Portal</div>
+    </div>
+    <div class="sidebar-user">
+      <div class="flex items-center gap-8">
+        <div class="user-avatar" id="cust-avatar" style="background:linear-gradient(135deg,#4ade80,#22d3ee);color:#000">U</div>
+        <div>
+          <div class="user-name" id="cust-name-display">User</div>
+          <div class="user-role">EV Customer</div>
+        </div>
+      </div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">My Account</div>
+      <button class="nav-item active" onclick="custNav('home')"><span class="nav-icon">🏠</span>My Dashboard</button>
+      <button class="nav-item" onclick="custNav('book')"><span class="nav-icon">⚡</span>Book Charging</button>
+      <button class="nav-item" onclick="custNav('mybookings')"><span class="nav-icon">📋</span>My Bookings</button>
+      <button class="nav-item" onclick="custNav('vehicle')"><span class="nav-icon">🚗</span>My Vehicle</button>
+      <div class="nav-section-label">Info</div>
+      <button class="nav-item" onclick="custNav('prices')"><span class="nav-icon">📈</span>Current Prices</button>
+      <button class="nav-item" onclick="custNav('howto')"><span class="nav-icon">❓</span>How It Works</button>
+    </nav>
+    <div class="sidebar-footer">
+      <button class="btn btn-ghost w-full btn-sm" onclick="logout()">🚪 Sign Out</button>
+    </div>
+  </div>
+
+  <div class="cust-main">
+    <div class="admin-topbar">
+      <div class="topbar-title" id="cust-page-title">My Dashboard</div>
+      <div class="topbar-right">
+        <div class="sim-clock" id="cust-clock">08:00</div>
+        <button class="btn btn-primary btn-sm" onclick="custNav('book')">+ Book Charging</button>
+      </div>
+    </div>
+    <div class="cust-content" id="cust-panels">
+
+      <!-- CUSTOMER HOME -->
+      <div id="cp-home">
+        <div class="page-header">
+          <div class="page-title" id="cust-welcome">Welcome back!</div>
+          <div class="page-sub">Your EV charging overview</div>
+        </div>
+        <div class="grid-3 mb-16" style="gap:16px">
+          <div class="kpi cyan"><div class="kpi-label">My Total Sessions</div><div class="kpi-value" style="color:var(--cyan)" id="cust-sessions">0</div><div class="kpi-sub">charging sessions booked</div></div>
+          <div class="kpi lime"><div class="kpi-label">Energy Charged</div><div class="kpi-value" style="color:var(--lime)" id="cust-energy">0 kWh</div><div class="kpi-sub">total energy delivered</div></div>
+          <div class="kpi amber"><div class="kpi-label">My Total Cost</div><div class="kpi-value" style="color:var(--amber)" id="cust-cost">€0</div><div class="kpi-sub">this month</div></div>
+        </div>
+        <div class="grid-2 gap-16">
+          <div class="card">
+            <div class="card-title"><div class="card-title-dot"></div>Recent Bookings</div>
+            <div id="cust-recent-list"><div class="empty-state"><div class="empty-icon">📋</div><div class="empty-text">No bookings yet. <a href="#" onclick="custNav('book')" style="color:var(--cyan)">Book your first session →</a></div></div></div>
+          </div>
+          <div class="card">
+            <div class="card-title"><div class="card-title-dot" style="background:var(--amber)"></div>My Vehicle</div>
+            <div id="cust-vehicle-summary"></div>
+            <div class="divider"></div>
+            <div class="card-title" style="margin-bottom:10px"><div class="card-title-dot" style="background:var(--cyan)"></div>Station Availability Now</div>
+            <div id="cust-station-avail" class="flex gap-8" style="flex-wrap:wrap"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CUSTOMER BOOK -->
+      <div id="cp-book" class="hidden">
+        <div class="page-header"><div class="page-title">Book a Charging Session</div><div class="page-sub">Submit your EV charging request — our algorithm will find the best slot</div></div>
+        <div class="grid-2 gap-16">
+          <div class="card">
+            <div class="card-title"><div class="card-title-dot"></div>Session Details</div>
+            <div class="form-row">
+              <div class="form-field">
+                <label class="form-label">Arrival Time</label>
+                <input class="form-input" id="bk-arrival" type="time" value="08:30">
+              </div>
+              <div class="form-field">
+                <label class="form-label">Departure Time</label>
+                <input class="form-input" id="bk-depart" type="time" value="17:30">
+              </div>
+            </div>
+            <div class="form-field">
+              <label class="form-label">Current Battery SOC: <span id="bk-init-val" style="color:var(--cyan)">35%</span></label>
+              <input class="form-input" type="range" min="5" max="95" value="35" id="bk-init-soc" oninput="document.getElementById('bk-init-val').textContent=this.value+'%'">
+            </div>
+            <div class="form-row">
+              <div class="form-field">
+                <label class="form-label">Min Target SOC: <span id="bk-min-val" style="color:var(--lime)">75%</span></label>
+                <input class="form-input" type="range" min="10" max="95" value="75" id="bk-min-soc" oninput="document.getElementById('bk-min-val').textContent=this.value+'%'">
+              </div>
+              <div class="form-field">
+                <label class="form-label">Max Target SOC: <span id="bk-max-val" style="color:var(--cyan)">95%</span></label>
+                <input class="form-input" type="range" min="10" max="100" value="95" id="bk-max-soc" oninput="document.getElementById('bk-max-val').textContent=this.value+'%'">
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-field">
+                <label class="form-label">Do Not Disturb From</label>
+                <input class="form-input" id="bk-dnd-s" type="time" placeholder="Optional">
+              </div>
+              <div class="form-field">
+                <label class="form-label">Do Not Disturb Until</label>
+                <input class="form-input" id="bk-dnd-e" type="time" placeholder="Optional">
+              </div>
+            </div>
+            <div class="form-field">
+              <label class="form-label">SOC Flexibility (QoS)</label>
+              <select class="form-select" id="bk-qos">
+                <option value="0">None — exact SOC required</option>
+                <option value="5">Low — ±5% tolerance</option>
+                <option value="10" selected>Medium — ±10% (small discount)</option>
+                <option value="20">High — ±20% (larger discount)</option>
+              </select>
+            </div>
+            <div class="form-field">
+              <label class="form-label">Charging Mode</label>
+              <select class="form-select" id="bk-v2g">
+                <option value="charge">Charge only</option>
+                <option value="v2g" selected>V2G enabled (earn credits selling back to grid)</option>
+                <option value="smart">Smart mode (algorithm decides)</option>
+              </select>
+            </div>
+            <button class="btn btn-primary w-full mt-8" onclick="submitCustomerBooking()">⚡ Submit Booking Request</button>
+          </div>
+          <div class="card">
+            <div class="card-title"><div class="card-title-dot" style="background:var(--lime)"></div>Algorithm Processing</div>
+            <div id="bk-algo-steps">
+              <div class="algo-row"><div class="algo-num">→</div><div class="algo-label">Awaiting your submission</div><div class="algo-status as-pend" id="bkat-1">—</div></div>
+              <div class="algo-row"><div class="algo-num">1a</div><div class="algo-label">Feasibility check</div><div class="algo-status as-pend" id="bkat-2">—</div></div>
+              <div class="algo-row"><div class="algo-num">1b</div><div class="algo-label">Stage 1: Assignment MILP</div><div class="algo-status as-pend" id="bkat-3">—</div></div>
+              <div class="algo-row"><div class="algo-num">1c</div><div class="algo-label">Station allocated</div><div class="algo-status as-pend" id="bkat-4">—</div></div>
+              <div class="algo-row"><div class="algo-num">2a</div><div class="algo-label">Stage 2: Power MILP</div><div class="algo-status as-pend" id="bkat-5">—</div></div>
+              <div class="algo-row"><div class="algo-num">✓</div><div class="algo-label">Result ready</div><div class="algo-status as-pend" id="bkat-6">—</div></div>
+            </div>
+            <div class="divider"></div>
+            <div class="card-title" style="margin-bottom:10px"><div class="card-title-dot" style="background:var(--amber)"></div>Available Stations</div>
+            <div id="bk-stations-avail" class="station-grid" style="grid-template-columns:repeat(4,1fr)"></div>
+            <div class="divider"></div>
+            <div class="card-title" style="margin-bottom:8px"><div class="card-title-dot" style="background:var(--violet)"></div>Current Price</div>
+            <div class="flex gap-12 text-sm">
+              <div><div style="color:var(--text3);font-size:10px">You Pay</div><div style="color:var(--rose);font-weight:700" id="bk-price-display">—</div></div>
+              <div><div style="color:var(--text3);font-size:10px">V2G Earn</div><div style="color:var(--lime);font-weight:700" id="bk-v2g-price-display">—</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- MY BOOKINGS -->
+      <div id="cp-mybookings" class="hidden">
+        <div class="page-header flex justify-between items-center">
+          <div><div class="page-title">My Bookings</div><div class="page-sub">Your personal charging session history</div></div>
+          <button class="btn btn-primary btn-sm" onclick="custNav('book')">+ New Booking</button>
+        </div>
+        <div id="mybookings-list"><div class="empty-state"><div class="empty-icon">📋</div><div class="empty-text">No bookings yet</div></div></div>
+      </div>
+
+      <!-- MY VEHICLE -->
+      <div id="cp-vehicle" class="hidden">
+        <div class="page-header"><div class="page-title">My Vehicle</div><div class="page-sub">Vehicle profile and battery information</div></div>
+        <div class="grid-2 gap-16">
+          <div class="card" id="cust-veh-card"></div>
+          <div class="card">
+            <div class="card-title"><div class="card-title-dot"></div>Update Vehicle Model</div>
+            <div class="form-field">
+              <label class="form-label">Vehicle</label>
+              <select class="form-select" id="veh-model-select">
+                <option>Tesla Model 3</option><option>Nissan Leaf</option><option>BMW i3</option>
+                <option>Hyundai IONIQ 5</option><option>VW ID.4</option><option>Renault Zoe</option>
+                <option>Audi e-tron</option><option>Kia EV6</option>
+              </select>
+            </div>
+            <button class="btn btn-ghost btn-sm" onclick="updateVehicle()">Save Changes</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- PRICES -->
+      <div id="cp-prices" class="hidden">
+        <div class="page-header"><div class="page-title">Current Energy Prices</div><div class="page-sub">Live market prices for DAM, IDM and ASM</div></div>
+        <div class="grid-3 gap-16 mb-16">
+          <div class="mkt-card" style="background:var(--ink2);border:1px solid var(--wire);border-radius:var(--r);padding:20px"><div class="mkt-name">DAM — Day-Ahead</div><div class="mkt-buy" id="cp-dam-buy">—</div><div class="mkt-unit">€/kWh buy</div><div class="mkt-sell" id="cp-dam-sell" style="margin-top:8px">—</div><div class="mkt-unit">€/kWh sell</div></div>
+          <div class="mkt-card" style="background:var(--ink2);border:1px solid var(--wire);border-radius:var(--r);padding:20px"><div class="mkt-name">IDM — Intraday</div><div class="mkt-buy" id="cp-idm-buy">—</div><div class="mkt-unit">€/kWh buy</div><div class="mkt-sell" id="cp-idm-sell" style="margin-top:8px">—</div><div class="mkt-unit">€/kWh sell</div></div>
+          <div class="mkt-card" style="background:var(--ink2);border:1px solid var(--wire);border-radius:var(--r);padding:20px"><div class="mkt-name">ASM — Ancillary</div><div class="mkt-buy" id="cp-asm-buy">—</div><div class="mkt-unit">€/kWh buy</div><div class="mkt-sell" id="cp-asm-sell" style="margin-top:8px">—</div><div class="mkt-unit">€/kWh sell</div></div>
+        </div>
+        <div class="card">
+          <div class="card-title"><div class="card-title-dot"></div>24-Hour Price Curve</div>
+          <div class="chart-h260"><canvas id="cp-price-chart"></canvas></div>
+        </div>
+      </div>
+
+      <!-- HOW IT WORKS -->
+      <div id="cp-howto" class="hidden">
+        <div class="page-header"><div class="page-title">How It Works</div><div class="page-sub">Understanding your V2G smart parking experience</div></div>
+        <div class="grid-2 gap-16">
+          <div class="card"><div style="font-size:24px;margin-bottom:12px">1️⃣</div><div style="font-size:16px;font-weight:700;margin-bottom:8px">Submit Your Request</div><div style="font-size:13px;color:var(--text2);line-height:1.7">Fill in your arrival and departure time, initial battery level, and desired final charge. You can also set a "do-not-disturb" window if you cannot move your car at certain times.</div></div>
+          <div class="card"><div style="font-size:24px;margin-bottom:12px">2️⃣</div><div style="font-size:16px;font-weight:700;margin-bottom:8px">Algorithm Optimises</div><div style="font-size:13px;color:var(--text2);line-height:1.7">Our MILP algorithm (two-stage) finds the optimal charging station and slot to minimise your charging cost while maximising the parking manager's profit. It considers energy market prices and all other EVs simultaneously.</div></div>
+          <div class="card"><div style="font-size:24px;margin-bottom:12px">3️⃣</div><div style="font-size:16px;font-weight:700;margin-bottom:8px">Accept or Decline</div><div style="font-size:13px;color:var(--text2);line-height:1.7">You'll receive a proposed allocation: the charging station number and your parking window. You can accept or decline. If declined, you can submit a revised request.</div></div>
+          <div class="card"><div style="font-size:24px;margin-bottom:12px">4️⃣</div><div style="font-size:16px;font-weight:700;margin-bottom:8px">V2G Earn Credits</div><div style="font-size:13px;color:var(--text2);line-height:1.7">With V2G enabled, the system may temporarily draw power from your battery to sell to the grid during peak prices. You earn credits for this, and your battery always stays above your minimum SOC.</div></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- Modals -->
+<div class="overlay" id="result-modal">
+  <div class="modal">
+    <div class="modal-title" id="modal-title">Allocation Result</div>
+    <div id="modal-body"></div>
+    <div class="modal-actions">
+      <button class="btn btn-danger" onclick="declineBooking()">✗ Decline</button>
+      <button class="btn btn-success" onclick="acceptBooking()">✓ Accept Booking</button>
+    </div>
+  </div>
+</div>
+
+<div id="notif-area"></div>
+
+<script>
+// ====================== DATA STORE ======================
+const DB = {
+  users: [
+    { id: 1, first: 'Admin', last: 'User', email: 'admin@v2g.com', password: 'admin123', role: 'admin', vehicle: null, registered: '2024-01-01' }
+  ],
+  bookings: [],
+  bkCounter: 1000,
+};
+
+const EV_MODELS = {
+  'Tesla Model 3':   { battery: 75,  maxChg: 22, maxDis: 11, emoji: '🚗', range: 576 },
+  'Nissan Leaf':     { battery: 40,  maxChg: 7.4,maxDis: 6,  emoji: '🚘', range: 270 },
+  'BMW i3':          { battery: 42,  maxChg: 11, maxDis: 7,  emoji: '🚙', range: 300 },
+  'Hyundai IONIQ 5': { battery: 72,  maxChg: 22, maxDis: 11, emoji: '🚕', range: 507 },
+  'VW ID.4':         { battery: 77,  maxChg: 11, maxDis: 7,  emoji: '🚐', range: 520 },
+  'Renault Zoe':     { battery: 52,  maxChg: 22, maxDis: 0,  emoji: '🚖', range: 395 },
+  'Audi e-tron':     { battery: 95,  maxChg: 22, maxDis: 11, emoji: '🏎️', range: 400 },
+  'Kia EV6':         { battery: 77,  maxChg: 22, maxDis: 11, emoji: '🚔', range: 528 },
+};
+
+const STATIONS = Array.from({length:8}, (_,i) => ({
+  id: i, maxChg: 45 + Math.floor(Math.random()*30), maxDis: 30 + Math.floor(Math.random()*30),
+  status: i === 7 ? 'maintenance' : 'free', ev: null, power: 0, capacity: i === 0 ? 2 : 1,
+}));
+
+let SIM = {
+  time: 32, // 08:00 in quarter-hours
+  running: false,
+  speed: 1,
+  timer: null,
+  revenue: 0,
+};
+
+function genPrices() {
+  const out = { dam_buy:[], dam_sell:[], idm_buy:[], idm_sell:[], asm_buy:[], asm_sell:[], ev_buy:[], ev_sell:[] };
+  for (let t=0;t<96;t++){
+    const h=t/4;
+    const base=0.08+0.04*Math.sin((h-14)*Math.PI/12)+(h>=7&&h<=9?.06:0)+(h>=17&&h<=20?.08:0)+(Math.random()-.5)*.01;
+    const db=Math.max(.04,base);
+    out.dam_buy.push(+db.toFixed(4)); out.dam_sell.push(+(db*.85).toFixed(4));
+    out.idm_buy.push(+(db*1.15+(Math.random()-.5)*.02).toFixed(4)); out.idm_sell.push(+(db*.75).toFixed(4));
+    out.asm_buy.push(+(db*1.08).toFixed(4)); out.asm_sell.push(+(db*.88).toFixed(4));
+    out.ev_buy.push(+(db*1.35).toFixed(4)); out.ev_sell.push(+(db*1.5).toFixed(4));
+  }
+  return out;
+}
+const PRICES = genPrices();
+
+let currentUser = null;
+let pendingBooking = null;
+let charts = {};
+
+// ====================== AUTH ======================
+function showAuthTab(tab) {
+  document.querySelectorAll('.auth-tab').forEach((t,i)=>t.classList.toggle('active',i===(tab==='login'?0:1)));
+  document.getElementById('auth-login').classList.toggle('hidden', tab!=='login');
+  document.getElementById('auth-register').classList.toggle('hidden', tab!=='register');
+}
+
+function doLogin() {
+  const email = document.getElementById('login-email').value.trim().toLowerCase();
+  const pass  = document.getElementById('login-password').value;
+  const user  = DB.users.find(u => u.email.toLowerCase()===email && u.password===pass);
+  if (!user) { document.getElementById('login-error').classList.remove('hidden'); return; }
+  document.getElementById('login-error').classList.add('hidden');
+  loginAs(user);
+}
+
+function doRegister() {
+  const first = document.getElementById('reg-first').value.trim();
+  const last  = document.getElementById('reg-last').value.trim();
+  const email = document.getElementById('reg-email').value.trim().toLowerCase();
+  const pass  = document.getElementById('reg-pass').value;
+  const veh   = document.getElementById('reg-vehicle').value;
+  const errEl = document.getElementById('reg-error');
+
+  if (!first||!last){errEl.textContent='❌ Please enter first and last name.';errEl.classList.remove('hidden');return;}
+  if (!email.includes('@')){errEl.textContent='❌ Enter a valid email.';errEl.classList.remove('hidden');return;}
+  if (pass.length<6){errEl.textContent='❌ Password must be at least 6 characters.';errEl.classList.remove('hidden');return;}
+  if (DB.users.find(u=>u.email.toLowerCase()===email)){errEl.textContent='❌ Email already registered.';errEl.classList.remove('hidden');return;}
+
+  const user = { id: DB.users.length+1, first, last, email, password: pass, role: 'customer', vehicle: veh, registered: new Date().toISOString().split('T')[0] };
+  DB.users.push(user);
+  errEl.classList.add('hidden');
+  showNotif('Account Created!', `Welcome, ${first}! You can now sign in.`, 'ok');
+  showAuthTab('login');
+  document.getElementById('login-email').value = email;
+}
+
+function loginAs(user) {
+  currentUser = user;
+  hideAllScreens();
+  if (user.role === 'admin') {
+    document.getElementById('screen-admin').classList.remove('hidden');
+    document.getElementById('admin-name-display').textContent = `${user.first} ${user.last}`;
+    initAdminUI();
+  } else {
+    document.getElementById('screen-customer').classList.remove('hidden');
+    initCustomerUI();
+  }
+  addLog(`${user.first} ${user.last} (${user.role}) logged in`, 'ok');
+}
+
+function logout() {
+  currentUser = null;
+  hideAllScreens();
+  document.getElementById('screen-auth').classList.remove('hidden');
+  // Reset forms
+  document.getElementById('login-email').value = '';
+  document.getElementById('login-password').value = '';
+  addLog('User logged out', 'info');
+}
+
+function hideAllScreens() {
+  ['screen-auth','screen-admin','screen-customer'].forEach(id=>document.getElementById(id).classList.add('hidden'));
+}
+
+// ====================== ADMIN UI ======================
+function initAdminUI() {
+  renderCustomerTable();
+  renderAdminBookings();
+  renderAdminStations();
+  renderTimeline('adm-timeline');
+  renderAdminStationPowerChart();
+  renderComparisonCharts();
+  renderMarketCharts();
+  renderAdminPowerChart();
+  renderAdminOccupancyChart();
+  updateAdminKPIs();
+  updateMarketDisplays();
+  updateCustBadge();
+}
+
+function adminNav(page) {
+  const pages = ['overview','customers','bookings','stations','schedule','markets','algorithm','comparison'];
+  const titles = ['Dashboard','Customer Records','All Bookings','Charging Stations','Schedule','Energy Markets','Algorithm','Comparison'];
+  pages.forEach(p => document.getElementById('ap-'+p).classList.toggle('hidden', p!==page));
+  document.querySelectorAll('.sidebar .nav-item').forEach((el,i)=>el.classList.toggle('active',i===pages.indexOf(page)));
+  document.getElementById('admin-page-title').textContent = titles[pages.indexOf(page)];
+  if (page==='stations') renderAdminStations();
+  if (page==='schedule') renderTimeline('adm-timeline');
+  if (page==='markets') updateMarketDisplays();
+}
+
+function renderCustomerTable() {
+  const tbody = document.getElementById('cust-table-body');
+  const customers = DB.users.filter(u=>u.role==='customer');
+  document.getElementById('cust-total-badge').textContent = customers.length + ' users';
+  if (!customers.length){tbody.innerHTML='<tr><td colspan="7" style="text-align:center;padding:30px;color:var(--text3)">No customers registered yet</td></tr>';return;}
+  tbody.innerHTML = customers.map((u,i)=>{
+    const bks = DB.bookings.filter(b=>b.userId===u.id).length;
+    return `<tr>
+      <td class="mono">#${u.id}</td>
+      <td><b>${u.first} ${u.last}</b></td>
+      <td style="color:var(--text3)">${u.email}</td>
+      <td>${u.vehicle ? `${EV_MODELS[u.vehicle]?.emoji||'🚗'} ${u.vehicle}` : '—'}</td>
+      <td style="color:var(--text3)">${u.registered}</td>
+      <td><span class="badge badge-cyan">${bks}</span></td>
+      <td><span class="badge badge-lime">Active</span></td>
+    </tr>`;
+  }).join('');
+}
+
+function renderAdminBookings() {
+  const filter = document.getElementById('bk-filter')?.value || '';
+  let bks = DB.bookings;
+  if (filter) bks = bks.filter(b=>b.status===filter);
+  const tbody = document.getElementById('bk-table-body');
+  if (!bks.length){tbody.innerHTML='<tr><td colspan="11" style="text-align:center;padding:30px;color:var(--text3)">No bookings found</td></tr>';return;}
+  tbody.innerHTML = bks.map(b=>{
+    const user = DB.users.find(u=>u.id===b.userId)||{first:'?',last:''};
+    const sc = {allocated:'badge-lime',waiting:'badge-amber',completed:'badge-cyan',rejected:'badge-rose'}[b.status]||'badge-wire';
+    return `<tr>
+      <td class="mono">#${b.id}</td>
+      <td><b>${user.first} ${user.last}</b></td>
+      <td>${EV_MODELS[b.vehicle]?.emoji||'🚗'} ${b.vehicle}</td>
+      <td>${b.arrivalStr}</td>
+      <td>${b.departStr}</td>
+      <td>${b.initSOC}%</td>
+      <td>${b.minSOC}%–${b.maxSOC}%</td>
+      <td>${b.station!=null?'S'+String(b.station).padStart(2,'0'):'—'}</td>
+      <td>${b.v2g?'<span class="badge badge-violet">V2G</span>':'<span class="badge badge-wire">Charge</span>'}</td>
+      <td style="color:var(--lime)">${b.revenue?'€'+b.revenue:'—'}</td>
+      <td><span class="badge ${sc}">${b.status}</span></td>
+    </tr>`;
+  }).join('');
+}
+
+function renderAdminStations() {
+  const grid = document.getElementById('adm-station-grid');
+  if (!grid) return;
+  grid.innerHTML = STATIONS.map(st=>{
+    const sc = st.status==='maintenance'?'maintenance':st.status;
+    const bc = {free:'sbg-free',charging:'sbg-charging',v2g:'sbg-v2g',maintenance:'sbg-maint'}[sc];
+    const sl = {free:'Free',charging:'Charging ▲',v2g:'V2G ▼',maintenance:'Maint.'}[sc];
+    const si = {free:'🔌',charging:'⚡',v2g:'🔋',maintenance:'🔧'}[sc];
+    return `<div class="station ${sc}">
+      <div class="station-id">S${String(st.id).padStart(2,'0')}</div>
+      <span class="station-icon">${si}</span>
+      <span class="station-badge ${bc}">${sl}</span>
+      ${st.ev?`<div class="station-ev">${st.ev}</div>`:''}
+      ${st.power?`<div class="station-kw">${st.power.toFixed(1)} kW</div>`:''}
+    </div>`;
+  }).join('');
+}
+
+function renderTimeline(containerId) {
+  const el = document.getElementById(containerId);
+  if (!el) return;
+  const active = DB.bookings.filter(b=>b.status==='allocated'||b.status==='waiting');
+  if (!active.length) { el.innerHTML='<div class="empty-state"><div class="empty-icon">📅</div><div class="empty-text">No active bookings to display</div></div>'; return; }
+  let html = '<div class="tl-header"><div></div>';
+  for(let h=0;h<24;h++) html+=`<div class="tl-h">${String(h).padStart(2,'0')}</div>`;
+  html += '</div>';
+  active.slice(0,12).forEach(bk=>{
+    const user = DB.users.find(u=>u.id===bk.userId)||{first:'?',last:''};
+    html += `<div class="tl-row"><div class="tl-label" title="${bk.vehicle}">${user.first}</div>`;
+    for(let h=0;h<24;h++){
+      html+=`<div class="tl-cell" style="position:relative">`;
+      const qs=h*4,qe=(h+1)*4;
+      if(bk.allocStart<qe&&bk.allocEnd>qs){
+        const sf=Math.max(0,(bk.allocStart-qs)/4),ef=Math.min(1,(bk.allocEnd-qs)/4);
+        const cls=bk.v2g&&Math.random()>.6?'tl-v2g':'tl-charge';
+        html+=`<div class="tl-block ${cls}" style="left:${sf*100}%;width:${(ef-sf)*100}%" title="${user.first}: ${bk.arrivalStr}-${bk.departStr}">${cls==='tl-v2g'?'V2G':'⚡'}</div>`;
+      }
+      if(bk.dndStart&&bk.dndEnd&&bk.dndStart<qe&&bk.dndEnd>qs){
+        const sf=Math.max(0,(bk.dndStart-qs)/4),ef=Math.min(1,(bk.dndEnd-qs)/4);
+        html+=`<div class="tl-block tl-dnd" style="left:${sf*100}%;width:${(ef-sf)*100}%"></div>`;
+      }
+      html+='</div>';
+    }
+    html+='</div>';
+  });
+  const frac=SIM.time/96;
+  html+=`<div class="tl-now" style="left:calc(90px + ${frac}*(100% - 90px))"></div>`;
+  el.innerHTML=html;
+}
+
+function updateAdminKPIs() {
+  const allocated = DB.bookings.filter(b=>b.status==='allocated').length;
+  const total = DB.bookings.length;
+  SIM.revenue = DB.bookings.filter(b=>b.status==='allocated'||b.status==='completed').reduce((s,b)=>s+parseFloat(b.revenue||0),0);
+  const greedRev = SIM.revenue * 0.895;
+  const v2gCount = STATIONS.filter(s=>s.status==='v2g').length;
+  const totalPow = STATIONS.reduce((s,st)=>s+(st.power||0),0);
+  const rejected = DB.bookings.filter(b=>b.status==='rejected').length;
+  const diss = total>0?(rejected/total*100*0.7).toFixed(1):0;
+
+  document.getElementById('adm-revenue').textContent = '€'+SIM.revenue.toFixed(0);
+  document.getElementById('adm-rev-sub').textContent = `↑ +€${(SIM.revenue-greedRev).toFixed(0)} vs greedy`;
+  document.getElementById('adm-allocated').textContent = `${allocated}/${total}`;
+  document.getElementById('adm-alloc-sub').textContent = total>0?`${Math.round(allocated/total*100)}% rate`:'—';
+  document.getElementById('adm-power').textContent = totalPow.toFixed(0)+' kW';
+  document.getElementById('adm-power-sub').textContent = `${v2gCount} V2G stations`;
+  document.getElementById('adm-diss').textContent = diss+'%';
+  document.getElementById('adm-diss-sub').textContent = rejected>0?`${rejected} unallocated`:'All served';
+
+  const charging=STATIONS.filter(s=>s.status==='charging').length;
+  const v2g=STATIONS.filter(s=>s.status==='v2g').length;
+  const free=STATIONS.filter(s=>s.status==='free'&&!s.maintenance).length;
+  const st_ch=document.getElementById('st-charging');
+  const st_v2=document.getElementById('st-v2g');
+  const st_fr=document.getElementById('st-free');
+  if(st_ch) st_ch.textContent=charging;
+  if(st_v2) st_v2.textContent=v2g;
+  if(st_fr) st_fr.textContent=free;
+  updateCustBadge();
+}
+
+function updateCustBadge() {
+  const n = DB.users.filter(u=>u.role==='customer').length;
+  const el = document.getElementById('cust-badge');
+  if(el) el.textContent = n;
+  const tc = document.getElementById('cust-total-badge');
+  if(tc) tc.textContent = n+' users';
+}
+
+function updateMarketDisplays() {
+  const t = SIM.time;
+  const p = PRICES;
+  const setTxt = (id,v)=>{ const el=document.getElementById(id); if(el) el.textContent=v; };
+  setTxt('mkt-dam-buy','€'+p.dam_buy[t].toFixed(3));
+  setTxt('mkt-dam-sell','€'+p.dam_sell[t].toFixed(3));
+  setTxt('mkt-idm-buy','€'+p.idm_buy[t].toFixed(3));
+  setTxt('mkt-idm-sell','€'+p.idm_sell[t].toFixed(3));
+  setTxt('mkt-asm-buy','€'+p.asm_buy[t].toFixed(3));
+  setTxt('mkt-asm-sell','€'+p.asm_sell[t].toFixed(3));
+
+  // Customer prices panel
+  setTxt('cp-dam-buy','€'+p.dam_buy[t].toFixed(3));
+  setTxt('cp-dam-sell','€'+p.dam_sell[t].toFixed(3));
+  setTxt('cp-idm-buy','€'+p.idm_buy[t].toFixed(3));
+  setTxt('cp-idm-sell','€'+p.idm_sell[t].toFixed(3));
+  setTxt('cp-asm-buy','€'+p.asm_buy[t].toFixed(3));
+  setTxt('cp-asm-sell','€'+p.asm_sell[t].toFixed(3));
+
+  // booking panel prices
+  setTxt('bk-price-display','€'+p.ev_buy[t].toFixed(3)+'/kWh');
+  setTxt('bk-v2g-price-display','€'+p.ev_sell[t].toFixed(3)+'/kWh');
+
+  // Admin market card totals
+  const sumBuy = arr => arr.reduce((s,v)=>s+v*20,0).toFixed(0);
+  setTxt('adm-dam-buy','Buy: €'+sumBuy(p.dam_buy));
+  setTxt('adm-dam-sell','Sell: €'+sumBuy(p.dam_sell));
+  setTxt('adm-idm-buy','Buy: €'+sumBuy(p.idm_buy));
+  setTxt('adm-idm-sell','Sell: €'+sumBuy(p.idm_sell));
+  setTxt('adm-asm-up','Upward: €'+sumBuy(p.asm_sell));
+  setTxt('adm-asm-dn','Downward: €'+sumBuy(p.asm_buy));
+}
+
+// ====================== CHARTS ======================
+const FONT = {family:"'Instrument Sans',sans-serif",size:10};
+const gridColor = 'rgba(255,255,255,0.05)';
+
+let pwrHistory={labels:[],charge:[],dis:[]};
+
+function renderAdminPowerChart(){
+  const ctx=document.getElementById('adm-power-chart');
+  if(!ctx)return;
+  charts.admPow=new Chart(ctx,{type:'line',data:{labels:pwrHistory.labels,datasets:[
+    {label:'Charging kW',data:pwrHistory.charge,borderColor:'#4ade80',backgroundColor:'rgba(74,222,128,.07)',tension:.4,fill:true,borderWidth:2},
+    {label:'V2G kW',data:pwrHistory.dis,borderColor:'#a78bfa',backgroundColor:'rgba(167,139,250,.07)',tension:.4,fill:true,borderWidth:2},
+  ]},options:{responsive:true,maintainAspectRatio:false,animation:false,plugins:{legend:{position:'top',labels:{font:FONT,boxWidth:20,boxHeight:1}}},scales:{x:{ticks:{font:FONT,maxTicksLimit:8},grid:{color:gridColor}},y:{ticks:{font:FONT},grid:{color:gridColor}}}}});
+}
+
+function renderAdminOccupancyChart(){
+  const ctx=document.getElementById('adm-occ-chart');
+  if(!ctx)return;
+  charts.admOcc=new Chart(ctx,{type:'doughnut',data:{labels:['Charging','V2G','Free','Maint'],datasets:[{data:[0,0,7,1],backgroundColor:['#4ade80','#a78bfa','rgba(255,255,255,0.07)','rgba(248,113,113,.4)'],borderWidth:0,hoverOffset:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{font:FONT,boxWidth:10,boxHeight:10,padding:8}}},cutout:'68%'}});
+}
+
+function renderAdminStationPowerChart(){
+  const ctx=document.getElementById('adm-station-power-chart');
+  if(!ctx)return;
+  charts.stPow=new Chart(ctx,{type:'bar',data:{labels:STATIONS.map(s=>'S'+s.id),datasets:[{label:'kW',data:STATIONS.map(s=>s.power||0),backgroundColor:STATIONS.map(s=>s.status==='v2g'?'rgba(167,139,250,.7)':s.status==='charging'?'rgba(74,222,128,.7)':'rgba(255,255,255,.07)'),borderRadius:4}]},options:{responsive:true,maintainAspectRatio:false,animation:false,plugins:{legend:{display:false}},scales:{x:{ticks:{font:FONT},grid:{display:false}},y:{ticks:{font:FONT},grid:{color:gridColor}}}}});
+}
+
+function renderMarketCharts(){
+  const hours=Array.from({length:24},(_,i)=>String(i).padStart(2,'0')+':00');
+  const ctx1=document.getElementById('adm-mkt-price-chart');
+  const ctx2=document.getElementById('adm-mkt-power-chart');
+  if(ctx1) new Chart(ctx1,{type:'line',data:{labels:hours,datasets:[
+    {label:'DAM Buy',data:PRICES.dam_buy.filter((_,i)=>i%4===0),borderColor:'#f87171',tension:.4,borderWidth:1.5,pointRadius:0},
+    {label:'IDM Buy',data:PRICES.idm_buy.filter((_,i)=>i%4===0),borderColor:'#fbbf24',tension:.4,borderWidth:1.5,pointRadius:0},
+    {label:'EV Price',data:PRICES.ev_buy.filter((_,i)=>i%4===0),borderColor:'#22d3ee',tension:.4,borderWidth:1.5,pointRadius:0,borderDash:[4,2]},
+    {label:'DAM Sell',data:PRICES.dam_sell.filter((_,i)=>i%4===0),borderColor:'#4ade80',tension:.4,borderWidth:1.5,pointRadius:0},
+  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'top',labels:{font:FONT,boxWidth:20,boxHeight:1}}},scales:{x:{ticks:{font:FONT,maxTicksLimit:8},grid:{color:gridColor}},y:{ticks:{font:FONT,callback:v=>'€'+v.toFixed(3)},grid:{color:gridColor}}}}});
+  if(ctx2){
+    const dPow=hours.map((_,i)=>(Math.random()*30+10)*(i>=7&&i<=9||i>=17&&i<=20?2:1));
+    new Chart(ctx2,{type:'bar',data:{labels:hours,datasets:[
+      {label:'DAM Buy',data:dPow,backgroundColor:'rgba(248,113,113,.5)',stack:'b'},
+      {label:'IDM Buy',data:hours.map(()=>Math.random()*15),backgroundColor:'rgba(251,191,36,.4)',stack:'b'},
+      {label:'DAM Sell',data:hours.map((_,i)=>-(Math.random()*20*(i>=11&&i<=14?2:.5))),backgroundColor:'rgba(74,222,128,.5)',stack:'s'},
+      {label:'ASM',data:hours.map(()=>-(Math.random()*8)),backgroundColor:'rgba(167,139,250,.4)',stack:'s'},
+    ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'top',labels:{font:FONT,boxWidth:12,boxHeight:8}}},scales:{x:{ticks:{font:FONT,maxTicksLimit:8},grid:{display:false},stacked:true},y:{ticks:{font:FONT,callback:v=>v+' kW'},grid:{color:gridColor},stacked:true}}}});
+  }
+  // Customer price chart
+  const ctx3=document.getElementById('cp-price-chart');
+  if(ctx3) new Chart(ctx3,{type:'line',data:{labels:hours,datasets:[
+    {label:'You Pay (€/kWh)',data:PRICES.ev_buy.filter((_,i)=>i%4===0),borderColor:'#f87171',tension:.4,borderWidth:2,pointRadius:0,fill:false},
+    {label:'V2G Earn (€/kWh)',data:PRICES.ev_sell.filter((_,i)=>i%4===0),borderColor:'#4ade80',tension:.4,borderWidth:2,pointRadius:0,fill:false},
+    {label:'DAM Buy',data:PRICES.dam_buy.filter((_,i)=>i%4===0),borderColor:'#94a3b8',tension:.4,borderWidth:1,pointRadius:0,borderDash:[3,2]},
+  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'top',labels:{font:FONT,boxWidth:20,boxHeight:1}}},scales:{x:{ticks:{font:FONT,maxTicksLimit:8},grid:{color:gridColor}},y:{ticks:{font:FONT,callback:v=>'€'+v.toFixed(3)},grid:{color:gridColor}}}}});
+}
+
+function renderComparisonCharts(){
+  const days=Array.from({length:15},(_,i)=>'D'+(i+1));
+  const optR=days.map(()=>5800+Math.random()*1200+400);
+  const grdR=days.map(()=>4900+Math.random()*1100);
+  const optU=days.map(()=>Math.random()*4);
+  const grdU=days.map(()=>18+Math.random()*14);
+  const c1=document.getElementById('adm-comp-rev-chart');
+  const c2=document.getElementById('adm-comp-alloc-chart');
+  if(c1) new Chart(c1,{type:'line',data:{labels:days,datasets:[
+    {label:'Optimal MILP',data:optR,borderColor:'#4ade80',backgroundColor:'rgba(74,222,128,.06)',tension:.4,fill:true,borderWidth:2},
+    {label:'Greedy',data:grdR,borderColor:'#f87171',backgroundColor:'rgba(248,113,113,.06)',tension:.4,fill:true,borderWidth:2,borderDash:[4,2]},
+  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'top',labels:{font:FONT,boxWidth:20,boxHeight:1}}},scales:{x:{ticks:{font:FONT},grid:{color:gridColor}},y:{ticks:{font:FONT,callback:v=>'€'+v.toFixed(0)},grid:{color:gridColor}}}}});
+  if(c2) new Chart(c2,{type:'bar',data:{labels:days,datasets:[
+    {label:'Optimal (%)',data:optU,backgroundColor:'rgba(34,211,238,.5)',borderRadius:3},
+    {label:'Greedy (%)',data:grdU,backgroundColor:'rgba(248,113,113,.5)',borderRadius:3},
+  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'top',labels:{font:FONT,boxWidth:10,boxHeight:8}}},scales:{x:{ticks:{font:FONT},grid:{display:false}},y:{ticks:{font:FONT,callback:v=>v.toFixed(1)+'%'},grid:{color:gridColor}}}}});
+}
+
+function updatePowerChart(){
+  if(!charts.admPow)return;
+  const h=Math.floor(SIM.time/4),m=(SIM.time%4)*15;
+  const label=`${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`;
+  if(pwrHistory.labels.length>28){pwrHistory.labels.shift();pwrHistory.charge.shift();pwrHistory.dis.shift();}
+  const chg=STATIONS.filter(s=>s.status==='charging').reduce((s,st)=>s+(st.power||0),0);
+  const dis=STATIONS.filter(s=>s.status==='v2g').reduce((s,st)=>s+(st.power||0),0);
+  pwrHistory.labels.push(label); pwrHistory.charge.push(+chg.toFixed(1)); pwrHistory.dis.push(+(-dis).toFixed(1));
+  charts.admPow.data.labels=pwrHistory.labels;
+  charts.admPow.data.datasets[0].data=pwrHistory.charge;
+  charts.admPow.data.datasets[1].data=pwrHistory.dis;
+  charts.admPow.update('none');
+  if(charts.admOcc){
+    const charging=STATIONS.filter(s=>s.status==='charging').length;
+    const v2g=STATIONS.filter(s=>s.status==='v2g').length;
+    const free=STATIONS.filter(s=>s.status==='free'&&!s.maintenance).length;
+    const maint=STATIONS.filter(s=>s.maintenance).length;
+    charts.admOcc.data.datasets[0].data=[charging,v2g,free,maint];
+    charts.admOcc.update('none');
+  }
+  if(charts.stPow){
+    charts.stPow.data.datasets[0].data=STATIONS.map(s=>+(s.power||0).toFixed(1));
+    charts.stPow.data.datasets[0].backgroundColor=STATIONS.map(s=>s.status==='v2g'?'rgba(167,139,250,.7)':s.status==='charging'?'rgba(74,222,128,.7)':'rgba(255,255,255,.07)');
+    charts.stPow.update('none');
+  }
+}
+
+// ====================== SIMULATION ======================
+function toggleSim(){
+  SIM.running=!SIM.running;
+  document.getElementById('sim-toggle-btn').textContent=SIM.running?'⏸ Pause':'▶ Start Sim';
+  if(SIM.running) runSim();
+  else clearTimeout(SIM.timer);
+  addLog(SIM.running?'Simulation started':'Simulation paused', SIM.running?'info':'warn');
+}
+
+function runSim(){
+  if(!SIM.running)return;
+  SIM.time=(SIM.time+1)%96;
+  updateClocks();
+  // Update station powers
+  STATIONS.forEach(st=>{
+    if(st.status==='charging'||st.status==='v2g'){
+      st.power=st.power*.85+(st.maxChg*(0.4+Math.random()*.5))*.15;
+    }
+  });
+  // Update booking SOCs
+  DB.bookings.filter(b=>b.status==='allocated').forEach(b=>{
+    const delta=(b.v2g&&Math.random()<.15)?-0.8:1.2;
+    b.currentSOC=Math.min(100,Math.max(b.initSOC,b.currentSOC+delta));
+  });
+  updateAdminKPIs();
+  updateMarketDisplays();
+  updatePowerChart();
+  updateCustDashboard();
+  SIM.timer=setTimeout(runSim, Math.floor(900/SIM.speed));
+}
+
+function updateClocks(){
+  const h=Math.floor(SIM.time/4),m=(SIM.time%4)*15;
+  const s=`${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`;
+  ['admin-clock','cust-clock'].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent=s;});
+}
+
+// ====================== CUSTOMER UI ======================
+function initCustomerUI(){
+  const u=currentUser;
+  document.getElementById('cust-name-display').textContent=`${u.first} ${u.last}`;
+  document.getElementById('cust-avatar').textContent=(u.first[0]||'U').toUpperCase();
+  renderCustHome();
+  renderCustVehicle();
+  renderMyBookings();
+  renderBookingStations();
+  renderMarketCharts();
+  updateMarketDisplays();
+  updateCustDashboard();
+}
+
+function custNav(page){
+  const pages=['home','book','mybookings','vehicle','prices','howto'];
+  const titles=['My Dashboard','Book Charging','My Bookings','My Vehicle','Energy Prices','How It Works'];
+  pages.forEach(p=>document.getElementById('cp-'+p).classList.toggle('hidden',p!==page));
+  document.querySelectorAll('.cust-sidebar .nav-item').forEach((el,i)=>el.classList.toggle('active',i===pages.indexOf(page)));
+  document.getElementById('cust-page-title').textContent=titles[pages.indexOf(page)];
+  if(page==='book') renderBookingStations();
+}
+
+function renderCustHome(){
+  const u=currentUser;
+  document.getElementById('cust-welcome').textContent=`Welcome back, ${u.first}!`;
+  const myBks=DB.bookings.filter(b=>b.userId===u.id);
+  const energy=myBks.filter(b=>b.status==='allocated'||b.status==='completed').reduce((s,b)=>{
+    const mdl=EV_MODELS[b.vehicle];
+    return s+(mdl?mdl.battery*(b.maxSOC-b.initSOC)/100:0);
+  },0);
+  const cost=myBks.filter(b=>b.status==='allocated'||b.status==='completed').reduce((s,b)=>s+parseFloat(b.revenue||0),0);
+  document.getElementById('cust-sessions').textContent=myBks.length;
+  document.getElementById('cust-energy').textContent=energy.toFixed(1)+' kWh';
+  document.getElementById('cust-cost').textContent='€'+cost.toFixed(2);
+
+  // Recent bookings in home
+  const recent=myBks.slice(-3).reverse();
+  const rl=document.getElementById('cust-recent-list');
+  if(!recent.length){rl.innerHTML='<div class="empty-state"><div class="empty-icon">📋</div><div class="empty-text">No bookings yet. <a href="#" onclick="custNav(\'book\')" style="color:var(--cyan)">Book your first →</a></div></div>';return;}
+  rl.innerHTML=recent.map(b=>bookingCard(b)).join('');
+
+  // Vehicle summary
+  const vs=document.getElementById('cust-vehicle-summary');
+  if(u.vehicle){
+    const m=EV_MODELS[u.vehicle];
+    vs.innerHTML=`<div class="flex items-center gap-12"><div style="font-size:40px">${m.emoji}</div><div><div style="font-size:16px;font-weight:700">${u.vehicle}</div><div style="font-size:13px;color:var(--text2);margin-top:4px">Battery: ${m.battery} kWh &nbsp;|&nbsp; Range: ${m.range} km</div><div style="font-size:13px;color:var(--text2)">Max charge: ${m.maxChg} kW &nbsp;|&nbsp; V2G: ${m.maxDis?'Yes':'No'}</div></div></div>`;
+  } else {
+    vs.innerHTML='<div class="empty-state" style="padding:20px"><div class="empty-text">No vehicle registered</div></div>';
+  }
+
+  // Station availability
+  const sa=document.getElementById('cust-station-avail');
+  sa.innerHTML=STATIONS.map(st=>{
+    const free=st.status==='free'&&!st.maintenance;
+    return `<span class="badge ${free?'badge-lime':st.maintenance?'badge-rose':'badge-amber'}">S${st.id}: ${free?'Free':st.maintenance?'Maint':st.status==='v2g'?'V2G':'In use'}</span>`;
+  }).join('');
+}
+
+function bookingCard(b){
+  const sc={allocated:'bc-allocated',waiting:'bc-waiting',completed:'bc-completed',rejected:'bc-rejected'}[b.status]||'';
+  const m=EV_MODELS[b.vehicle];
+  const pct=Math.round(b.currentSOC||b.initSOC);
+  const col=pct<30?'var(--rose)':pct<60?'var(--amber)':'var(--lime)';
+  return `<div class="booking-card ${sc}">
+    <div class="bk-icon">${m?m.emoji:'🚗'}</div>
+    <div class="bk-info">
+      <div class="bk-name">${b.vehicle}</div>
+      <div class="bk-meta"><span>⏰ ${b.arrivalStr}–${b.departStr}</span>${b.station!=null?`<span>📍 S${String(b.station).padStart(2,'0')}</span>`:''}<span>${b.v2g?'🔋 V2G':'⚡ Charge'}</span></div>
+    </div>
+    <div class="bk-right">
+      <div class="soc-wrap" style="justify-content:flex-end;gap:6px"><div class="soc-num" style="color:${col}">${pct}%</div></div>
+      <div class="badge ${{'allocated':'badge-lime','waiting':'badge-amber','completed':'badge-cyan','rejected':'badge-rose'}[b.status]||'badge-wire'} mt-4">${b.status}</div>
+    </div>
+  </div>`;
+}
+
+function renderMyBookings(){
+  const u=currentUser;
+  const myBks=DB.bookings.filter(b=>b.userId===u.id).reverse();
+  const el=document.getElementById('mybookings-list');
+  if(!el)return;
+  if(!myBks.length){el.innerHTML='<div class="empty-state"><div class="empty-icon">📋</div><div class="empty-text">No bookings yet</div></div>';return;}
+  el.innerHTML='<div class="flex-col gap-8">'+myBks.map(b=>bookingCard(b)).join('')+'</div>';
+}
+
+function renderCustVehicle(){
+  const u=currentUser;
+  const el=document.getElementById('cust-veh-card');
+  if(!el)return;
+  if(u.vehicle){
+    const m=EV_MODELS[u.vehicle];
+    el.innerHTML=`<div class="card-title"><div class="card-title-dot"></div>Vehicle Profile</div>
+    <div style="text-align:center;padding:16px 0">
+      <div style="font-size:56px;margin-bottom:12px">${m.emoji}</div>
+      <div style="font-size:20px;font-weight:700;margin-bottom:4px">${u.vehicle}</div>
+    </div>
+    <div class="divider"></div>
+    <div class="flex-col gap-8" style="font-size:13px">
+      <div class="flex justify-between"><span style="color:var(--text3)">Battery Capacity</span><b>${m.battery} kWh</b></div>
+      <div class="flex justify-between"><span style="color:var(--text3)">Range</span><b>${m.range} km</b></div>
+      <div class="flex justify-between"><span style="color:var(--text3)">Max Charge Rate</span><b>${m.maxChg} kW</b></div>
+      <div class="flex justify-between"><span style="color:var(--text3)">V2G Capable</span><b style="color:${m.maxDis?'var(--lime)':'var(--rose)'}">${m.maxDis?'Yes ('+m.maxDis+' kW)':'No'}</b></div>
+    </div>`;
+  } else {
+    el.innerHTML='<div class="card-title"><div class="card-title-dot"></div>Vehicle Profile</div><div class="empty-state"><div class="empty-icon">🚗</div><div class="empty-text">No vehicle set. Select one opposite.</div></div>';
+  }
+  // prefill dropdown
+  const sel=document.getElementById('veh-model-select');
+  if(sel&&u.vehicle) sel.value=u.vehicle;
+}
+
+function updateVehicle(){
+  const v=document.getElementById('veh-model-select').value;
+  currentUser.vehicle=v;
+  const u=DB.users.find(u=>u.id===currentUser.id);
+  if(u)u.vehicle=v;
+  renderCustVehicle();
+  showNotif('Vehicle Updated','Your vehicle profile has been saved.','ok');
+}
+
+function renderBookingStations(){
+  const el=document.getElementById('bk-stations-avail');
+  if(!el)return;
+  el.innerHTML=STATIONS.map(st=>{
+    const free=st.status==='free'&&!st.maintenance;
+    const sc=st.maintenance?'maintenance':st.status;
+    const bc={free:'sbg-free',charging:'sbg-charging',v2g:'sbg-v2g',maintenance:'sbg-maint'}[sc];
+    const si={free:'🔌',charging:'⚡',v2g:'🔋',maintenance:'🔧'}[sc];
+    const sl={free:'Free',charging:'Busy',v2g:'V2G',maintenance:'Maint.'}[sc];
+    return `<div class="station ${sc}" style="cursor:default"><div class="station-id">S${String(st.id).padStart(2,'0')}</div><span class="station-icon" style="font-size:18px">${si}</span><span class="station-badge ${bc}">${sl}</span></div>`;
+  }).join('');
+}
+
+function updateCustDashboard(){
+  if(!currentUser||currentUser.role!=='customer')return;
+  renderCustHome();
+}
+
+// ====================== CUSTOMER BOOKING ======================
+function submitCustomerBooking(){
+  const u=currentUser;
+  if(!u.vehicle){showNotif('No Vehicle','Please set your vehicle in My Vehicle first.','warn');return;}
+
+  const arrival=document.getElementById('bk-arrival').value;
+  const depart=document.getElementById('bk-depart').value;
+  const initSOC=parseInt(document.getElementById('bk-init-soc').value);
+  const minSOC=parseInt(document.getElementById('bk-min-soc').value);
+  const maxSOC=parseInt(document.getElementById('bk-max-soc').value);
+  const dndS=document.getElementById('bk-dnd-s').value;
+  const dndE=document.getElementById('bk-dnd-e').value;
+  const qos=parseInt(document.getElementById('bk-qos').value);
+  const v2gMode=document.getElementById('bk-v2g').value;
+
+  const arrQH=timeToQH(arrival), depQH=timeToQH(depart);
+  if(arrQH>=depQH){showNotif('Invalid Times','Departure must be after arrival.','err');return;}
+
+  const booking = {
+    id: ++DB.bkCounter,
+    userId: u.id,
+    vehicle: u.vehicle,
+    arrivalStr: arrival, departStr: depart,
+    arrival: arrQH, depart: depQH,
+    initSOC, minSOC, maxSOC,
+    currentSOC: initSOC,
+    dndStart: dndS?timeToQH(dndS):null, dndEnd: dndE?timeToQH(dndE):null,
+    qos, v2g: v2gMode!=='charge',
+    status: 'waiting',
+    station: null, allocStart: arrQH, allocEnd: depQH,
+    revenue: null,
+  };
+
+  pendingBooking = booking;
+  runCustAlgoTrace(booking);
+}
+
+function runCustAlgoTrace(bk){
+  const ids=['bkat-1','bkat-2','bkat-3','bkat-4','bkat-5','bkat-6'];
+  ids.forEach(id=>{const el=document.getElementById(id);if(el){el.textContent='—';el.className='algo-status as-pend';}});
+
+  const freeStation=STATIONS.find(s=>!s.maintenance&&s.status==='free');
+  const delays=[0,120,350,600,850,1100];
+  const done=['Received','OK ✓','Solving...','Assigned ✓','Solving...','Done ✓'];
+
+  ids.forEach((id,i)=>{
+    setTimeout(()=>{
+      const el=document.getElementById(id);if(!el)return;
+      el.className='algo-status as-run';el.textContent='...';
+      setTimeout(()=>{
+        el.className='algo-status as-done';
+        if(i===3&&!freeStation){el.textContent='✗ No slot';el.style.color='var(--rose)';return;}
+        el.textContent=done[i];el.style.color='';
+        if(i===ids.length-1) showBookingResult(bk,freeStation);
+      },280);
+    },delays[i]);
+  });
+}
+
+function showBookingResult(bk, station){
+  if(!station){
+    bk.status='rejected';
+    DB.bookings.push(bk);
+    pendingBooking=null;
+    showNotif('No Station Available','No free station found. Try different times.','err');
+    addLog(`Booking #${bk.id} rejected — no station available`,'err');
+    renderMyBookings(); renderCustHome();
+    return;
+  }
+  const m=EV_MODELS[bk.vehicle];
+  document.getElementById('modal-title').textContent='✅ Charging Slot Proposed';
+  document.getElementById('modal-body').innerHTML=`
+    <div class="grid-2 gap-12">
+      <div class="card" style="padding:14px"><div style="font-size:11px;color:var(--text3);margin-bottom:6px">VEHICLE</div><div style="font-size:16px;font-weight:700">${m.emoji} ${bk.vehicle}</div><div style="font-size:12px;color:var(--text2);margin-top:4px">Battery: ${m.battery} kWh</div></div>
+      <div class="card" style="padding:14px"><div style="font-size:11px;color:var(--text3);margin-bottom:6px">STATION</div><div style="font-size:18px;font-weight:700;color:var(--cyan)">S${String(station.id).padStart(2,'0')}</div><div style="font-size:12px;color:var(--text2);margin-top:4px">Max: ${station.maxChg} kW</div></div>
+    </div>
+    <div class="card mt-12" style="padding:14px">
+      <div style="font-size:11px;color:var(--text3);margin-bottom:10px;font-weight:700">ALLOCATED WINDOW</div>
+      <div class="flex justify-between items-center">
+        <div><div style="font-family:'Syne',sans-serif;font-size:22px;color:var(--lime)">${bk.arrivalStr}</div><div style="font-size:11px;color:var(--text3)">Park in</div></div>
+        <div style="color:var(--text3);font-size:20px">→</div>
+        <div style="text-align:right"><div style="font-family:'Syne',sans-serif;font-size:22px;color:var(--amber)">${bk.departStr}</div><div style="font-size:11px;color:var(--text3)">Pick up</div></div>
+      </div>
+      ${bk.dndStart?`<div style="font-size:11px;color:var(--amber);margin-top:8px">⚠ DND: ${qhToStr(bk.dndStart)} – ${qhToStr(bk.dndEnd)}</div>`:''}
+    </div>
+    <div class="flex justify-between mt-12 text-sm" style="color:var(--text2)">
+      <span>Init SOC: <b style="color:var(--text)">${bk.initSOC}%</b></span>
+      <span>Target: <b style="color:var(--lime)">${bk.minSOC}–${bk.maxSOC}%</b></span>
+      <span>Mode: <b style="color:${bk.v2g?'var(--violet)':'var(--cyan)'}">${bk.v2g?'V2G':'Charge'}</b></span>
+    </div>`;
+  pendingBooking._station=station;
+  document.getElementById('result-modal').classList.add('open');
+}
+
+function acceptBooking(){
+  document.getElementById('result-modal').classList.remove('open');
+  const bk=pendingBooking;
+  const station=bk._station;
+  if(!bk||!station)return;
+  const revenue=(Math.random()*8+3).toFixed(2);
+  bk.status='allocated';
+  bk.station=station.id;
+  bk.revenue=revenue;
+  station.status=bk.v2g?'v2g':'charging';
+  station.ev=currentUser.first;
+  station.power=EV_MODELS[bk.vehicle].maxChg*(0.5+Math.random()*.4);
+  DB.bookings.push(bk);
+  pendingBooking=null;
+  showNotif('Booking Confirmed!',`Move your ${bk.vehicle} to Station S${String(station.id).padStart(2,'0')} at ${bk.arrivalStr}`,'ok');
+  addLog(`Booking #${bk.id} confirmed → S${station.id} [${bk.arrivalStr}-${bk.departStr}]`,'ok');
+  renderMyBookings(); renderCustHome(); renderBookingStations();
+  renderAdminStations(); renderAdminBookings(); updateAdminKPIs(); renderCustomerTable();
+  renderTimeline('adm-timeline');
+}
+
+function declineBooking(){
+  document.getElementById('result-modal').classList.remove('open');
+  const bk=pendingBooking;
+  if(!bk)return;
+  bk.status='rejected';
+  DB.bookings.push(bk);
+  pendingBooking=null;
+  showNotif('Booking Declined','You can submit a new request with different parameters.','warn');
+  addLog(`Booking #${bk.id} declined by user`,'warn');
+  renderMyBookings(); renderCustHome();
+}
+
+// ====================== ADMIN ALGO DEMO ======================
+function runAlgoDemo(){
+  const ids=Array.from({length:8},(_,i)=>'at-'+(i+1));
+  const labels=['Received','Feasible ✓','Solved ✓','Allocated ✓','Solved ✓','Updated ✓','Computed ✓','Notified ✓'];
+  ids.forEach(id=>{const el=document.getElementById(id);if(el){el.textContent='—';el.className='algo-status as-pend';el.style.color='';}});
+  ids.forEach((id,i)=>{
+    setTimeout(()=>{
+      const el=document.getElementById(id);if(!el)return;
+      el.className='algo-status as-run';el.textContent='...';
+      setTimeout(()=>{el.className='algo-status as-done';el.textContent=labels[i];},300);
+    },i*400);
+  });
+  setTimeout(()=>addLog('Algorithm demo complete — avg: 6.2s/request','ok'),3400);
+}
+
+// ====================== HELPERS ======================
+function timeToQH(t){if(!t)return 0;const[h,m]=t.split(':').map(Number);return h*4+Math.floor(m/15);}
+function qhToStr(qh){const h=Math.floor(qh/4),m=(qh%4)*15;return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`;}
+
+function addLog(msg,type='info'){
+  const el=document.getElementById('adm-log');if(!el)return;
+  const t=SIM.time,h=String(Math.floor(t/4)).padStart(2,'0'),m=String((t%4)*15).padStart(2,'0');
+  const row=document.createElement('div');row.className='log-row';
+  row.innerHTML=`<span class="log-t">${h}:${m}</span><span class="lc-${type}">${msg}</span>`;
+  el.insertBefore(row,el.firstChild);
+  if(el.children.length>60)el.removeChild(el.lastChild);
+}
+
+function clearLog(){const el=document.getElementById('adm-log');if(el)el.innerHTML='';}
+
+function showNotif(title,body,type='info'){
+  const area=document.getElementById('notif-area');
+  const n=document.createElement('div');n.className=`notif nt-${type}`;
+  const icons={ok:'✅',err:'❌',info:'ℹ️',warn:'⚠️'};
+  n.innerHTML=`<div class="notif-head">${icons[type]||''} ${title}</div><div class="notif-body">${body}</div>`;
+  area.appendChild(n);
+  setTimeout(()=>{n.style.transition='opacity .3s';n.style.opacity='0';setTimeout(()=>n.remove(),300);},4500);
+}
+
+// ====================== INIT ======================
+document.addEventListener('DOMContentLoaded',()=>{
+  // Seed a couple of demo bookings
+  DB.users.push({id:2,first:'Joan',last:'Demo',email:'joan@v2g.com',password:'demo123',role:'customer',vehicle:'Tesla Model 3',registered:'2026-01-15'});
+  const demoBooking={id:1001,userId:2,vehicle:'Tesla Model 3',arrivalStr:'08:30',departStr:'17:30',arrival:34,depart:70,initSOC:35,minSOC:80,maxSOC:95,currentSOC:62,dndStart:null,dndEnd:null,qos:10,v2g:true,status:'allocated',station:2,allocStart:34,allocEnd:70,revenue:'6.45'};
+  DB.bookings.push(demoBooking);
+  STATIONS[2].status='charging';STATIONS[2].ev='Joan';STATIONS[2].power=18.5;
+  STATIONS[4].status='v2g';STATIONS[4].power=11.2;
+  addLog('V2G-PARK system initialized','ok');
+  addLog('8 stations online (1 maintenance)','info');
+  addLog('Offline day-ahead plan loaded','ok');
+  addLog('Market prices synced from GME','info');
+
+  // Auto-refresh every 3s
+  setInterval(()=>{
+    updateMarketDisplays();
+    updateAdminKPIs();
+    updateCustDashboard();
+  },3000);
+});
+</script>
+</body>
+</html>
